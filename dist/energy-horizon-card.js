@@ -286,7 +286,7 @@ Ti.elementStyles = [], Ti.shadowRootOptions = { mode: "open" }, Ti[ja("elementPr
  */
 const Xa = globalThis, Bv = (r) => r, ul = Xa.trustedTypes, Vv = ul ? ul.createPolicy("lit-html", { createHTML: (r) => r }) : void 0, C_ = "$lit$", Ur = `lit$${Math.random().toFixed(9).slice(2)}$`, D_ = "?" + Ur, XS = `<${D_}>`, Wn = document, mo = () => Wn.createComment(""), go = (r) => r === null || typeof r != "object" && typeof r != "function", Qh = Array.isArray, JS = (r) => Qh(r) || typeof (r == null ? void 0 : r[Symbol.iterator]) == "function", Ru = `[ 	
 \f\r]`, va = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, Hv = /-->/g, Wv = />/g, sn = RegExp(`>|${Ru}(?:([^\\s"'>=/]+)(${Ru}*=${Ru}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`, "g"), Gv = /'/g, Uv = /"/g, A_ = /^(?:script|style|textarea|title)$/i, QS = (r) => (e, ...t) => ({ _$litType$: r, strings: e, values: t }), F = QS(1), Ui = Symbol.for("lit-noChange"), xe = Symbol.for("lit-nothing"), Yv = /* @__PURE__ */ new WeakMap(), En = Wn.createTreeWalker(Wn, 129);
+\f\r"'\`<>=]|("|')|))|$)`, "g"), Gv = /'/g, Uv = /"/g, A_ = /^(?:script|style|textarea|title)$/i, QS = (r) => (e, ...t) => ({ _$litType$: r, strings: e, values: t }), z = QS(1), Ui = Symbol.for("lit-noChange"), xe = Symbol.for("lit-nothing"), Yv = /* @__PURE__ */ new WeakMap(), En = Wn.createTreeWalker(Wn, 129);
 function P_(r, e) {
   if (!Qh(r) || !r.hasOwnProperty("raw")) throw Error("invalid template strings array");
   return Vv !== void 0 ? Vv.createHTML(e) : e;
@@ -1130,7 +1130,7 @@ function Mx(r, e, t) {
 function kx(r) {
   const e = [];
   for (let t = 1; t <= 12; t++) {
-    const n = $.utc(2009, t, 1);
+    const n = F.utc(2009, t, 1);
     e.push(r(n));
   }
   return e;
@@ -1138,7 +1138,7 @@ function kx(r) {
 function Cx(r) {
   const e = [];
   for (let t = 1; t <= 7; t++) {
-    const n = $.utc(2016, 11, 13 + t);
+    const n = F.utc(2016, 11, 13 + t);
     e.push(r(n));
   }
   return e;
@@ -1295,7 +1295,7 @@ class fe {
       () => {
         if (!this.meridiemCache) {
           const e = { hour: "numeric", hourCycle: "h12" };
-          this.meridiemCache = [$.utc(2016, 11, 13, 9), $.utc(2016, 11, 13, 19)].map(
+          this.meridiemCache = [F.utc(2016, 11, 13, 9), F.utc(2016, 11, 13, 19)].map(
             (t) => this.extract(t, e, "dayperiod")
           );
         }
@@ -1306,7 +1306,7 @@ class fe {
   eras(e) {
     return Ko(this, e, y0, () => {
       const t = { era: e };
-      return this.eraCache[e] || (this.eraCache[e] = [$.utc(-40, 1, 1), $.utc(2017, 1, 1)].map(
+      return this.eraCache[e] || (this.eraCache[e] = [F.utc(-40, 1, 1), F.utc(2017, 1, 1)].map(
         (n) => this.extract(n, t, "era")
       )), this.eraCache[e];
     });
@@ -1725,7 +1725,7 @@ class Ce {
    * @return {void}
    */
   static resetCaches() {
-    fe.resetCache(), Sr.resetCache(), $.resetCache(), Rx();
+    fe.resetCache(), Sr.resetCache(), F.resetCache(), Rx();
   }
 }
 class Gt {
@@ -2978,7 +2978,7 @@ class ie {
       format: "extended",
       ...e,
       includeOffset: !1
-    }, $.fromMillis(t, { zone: "UTC" }).toISOTime(e));
+    }, F.fromMillis(t, { zone: "UTC" }).toISOTime(e));
   }
   /**
    * Returns an ISO 8601 representation of this Duration appropriate for use in JSON.
@@ -3366,13 +3366,13 @@ class ke {
     if (n && i) {
       let a, o;
       try {
-        a = $.fromISO(n, t), o = a.isValid;
+        a = F.fromISO(n, t), o = a.isValid;
       } catch {
         o = !1;
       }
       let s, l;
       try {
-        s = $.fromISO(i, t), l = s.isValid;
+        s = F.fromISO(i, t), l = s.isValid;
       } catch {
         l = !1;
       }
@@ -3766,7 +3766,7 @@ class jo {
    * @return {boolean}
    */
   static hasDST(e = Ce.defaultZone) {
-    const t = $.now().setZone(e).set({ month: 12 });
+    const t = F.now().setZone(e).set({ month: 12 });
     return !e.isUniversal && t.offset !== t.set({ month: 6 }).offset;
   }
   /**
@@ -4234,7 +4234,7 @@ function QT(r) {
 }
 let Hu = null;
 function eM() {
-  return Hu || (Hu = $.fromMillis(1555555555555)), Hu;
+  return Hu || (Hu = F.fromMillis(1555555555555)), Hu;
 }
 function tM(r, e) {
   if (r.literal)
@@ -4315,7 +4315,7 @@ function un(r, e) {
     loc: r.loc,
     invalid: r.invalid
   };
-  return new $({ ...t, ...e, old: t });
+  return new F({ ...t, ...e, old: t });
 }
 function E0(r, e, t) {
   let n = r - e * 60 * 1e3;
@@ -4365,14 +4365,14 @@ function yp(r, e) {
 function ai(r, e, t, n, i, a) {
   const { setZone: o, zone: s } = t;
   if (r && Object.keys(r).length !== 0 || e) {
-    const l = e || s, u = $.fromObject(r, {
+    const l = e || s, u = F.fromObject(r, {
       ...t,
       zone: l,
       specificOffset: a
     });
     return o ? u : u.setZone(s);
   } else
-    return $.invalid(
+    return F.invalid(
       new Gt("unparsable", `the input "${i}" can't be parsed as ${n}`)
     );
 }
@@ -4497,7 +4497,7 @@ function sM(r) {
 function bp(r, e) {
   const t = Yr(e.zone, Ce.defaultZone);
   if (!t.isValid)
-    return $.invalid(Ba(t));
+    return F.invalid(Ba(t));
   const n = fe.fromObject(e);
   let i, a;
   if (X(r.year))
@@ -4507,11 +4507,11 @@ function bp(r, e) {
       X(r[l]) && (r[l] = O0[l]);
     const o = o0(r) || s0(r);
     if (o)
-      return $.invalid(o);
+      return F.invalid(o);
     const s = sM(t);
     [i, a] = Us(r, s, t);
   }
-  return new $({ ts: i, zone: t, loc: n, o: a });
+  return new F({ ts: i, zone: t, loc: n, o: a });
 }
 function Sp(r, e, t) {
   const n = X(t.round) ? !0 : t.round, i = X(t.rounding) ? "trunc" : t.rounding, a = (s, l) => (s = od(s, n || t.calendary ? 0 : 2, t.calendary ? "round" : i), e.loc.clone(t).relFormatter(t).format(s, l)), o = (s) => t.calendary ? e.hasSame(r, s) ? 0 : e.startOf(s).diff(r.startOf(s), s).get(s) : e.diff(r, s).get(s);
@@ -4530,7 +4530,7 @@ function xp(r) {
 }
 let Va;
 const Nf = /* @__PURE__ */ new Map();
-class $ {
+class F {
   /**
    * @access private
    */
@@ -4557,7 +4557,7 @@ class $ {
    * @return {DateTime}
    */
   static now() {
-    return new $({});
+    return new F({});
   }
   /**
    * Create a local DateTime
@@ -4623,13 +4623,13 @@ class $ {
   static fromJSDate(e, t = {}) {
     const n = $x(e) ? e.valueOf() : NaN;
     if (Number.isNaN(n))
-      return $.invalid("invalid input");
+      return F.invalid("invalid input");
     const i = Yr(t.zone, Ce.defaultZone);
-    return i.isValid ? new $({
+    return i.isValid ? new F({
       ts: n,
       zone: i,
       loc: fe.fromObject(t)
-    }) : $.invalid(Ba(i));
+    }) : F.invalid(Ba(i));
   }
   /**
    * Create a DateTime from a number of milliseconds since the epoch (meaning since 1 January 1970 00:00:00 UTC). Uses the default zone.
@@ -4644,7 +4644,7 @@ class $ {
    */
   static fromMillis(e, t = {}) {
     if (jr(e))
-      return e < -gp || e > gp ? $.invalid("Timestamp out of range") : new $({
+      return e < -gp || e > gp ? F.invalid("Timestamp out of range") : new F({
         ts: e,
         zone: Yr(t.zone, Ce.defaultZone),
         loc: fe.fromObject(t)
@@ -4666,7 +4666,7 @@ class $ {
    */
   static fromSeconds(e, t = {}) {
     if (jr(e))
-      return new $({
+      return new F({
         ts: e * 1e3,
         zone: Yr(t.zone, Ce.defaultZone),
         loc: fe.fromObject(t)
@@ -4710,7 +4710,7 @@ class $ {
     e = e || {};
     const n = Yr(t.zone, Ce.defaultZone);
     if (!n.isValid)
-      return $.invalid(Ba(n));
+      return F.invalid(Ba(n));
     const i = fe.fromObject(t), a = dl(e, wp), { minDaysInFirstWeek: o, startOfWeek: s } = op(a, i), l = Ce.now(), u = X(t.specificOffset) ? n.offset(l) : t.specificOffset, c = !X(a.ordinal), f = !X(a.year), d = !X(a.month) || !X(a.day), h = f || d, v = a.weekYear || a.weekNumber;
     if ((h || c) && v)
       throw new Di(
@@ -4728,17 +4728,17 @@ class $ {
     }
     const w = m ? Nx(a, o, s) : c ? Fx(a) : o0(a), S = w || s0(a);
     if (S)
-      return $.invalid(S);
-    const b = m ? ip(a, o, s) : c ? ap(a) : a, [x, M] = Us(b, u, n), T = new $({
+      return F.invalid(S);
+    const b = m ? ip(a, o, s) : c ? ap(a) : a, [x, M] = Us(b, u, n), T = new F({
       ts: x,
       zone: n,
       o: M,
       loc: i
     });
-    return a.weekday && h && e.weekday !== T.weekday ? $.invalid(
+    return a.weekday && h && e.weekday !== T.weekday ? F.invalid(
       "mismatched weekday",
       `you can't specify both a weekday of ${a.weekday} and a date of ${T.toISO()}`
-    ) : T.isValid ? T : $.invalid(T.invalid);
+    ) : T.isValid ? T : F.invalid(T.invalid);
   }
   /**
    * Create a DateTime from an ISO 8601 string
@@ -4822,13 +4822,13 @@ class $ {
       numberingSystem: a,
       defaultToEN: !0
     }), [s, l, u, c] = rM(o, e, t);
-    return c ? $.invalid(c) : ai(s, l, n, `format ${t}`, e, u);
+    return c ? F.invalid(c) : ai(s, l, n, `format ${t}`, e, u);
   }
   /**
    * @deprecated use fromFormat instead
    */
   static fromString(e, t, n = {}) {
-    return $.fromFormat(e, t, n);
+    return F.fromFormat(e, t, n);
   }
   /**
    * Create a DateTime from a SQL date, time, or datetime
@@ -4867,7 +4867,7 @@ class $ {
     const n = e instanceof Gt ? e : new Gt(e, t);
     if (Ce.throwOnInvalid)
       throw new ux(n);
-    return new $({ invalid: n });
+    return new F({ invalid: n });
   }
   /**
    * Check if an object is an instance of DateTime. Works across context boundaries
@@ -5306,7 +5306,7 @@ class $ {
       }
       return un(this, { ts: i, zone: e });
     } else
-      return $.invalid(Ba(e));
+      return F.invalid(Ba(e));
   }
   /**
    * "Set" the locale, numberingSystem, or outputCalendar. Returns a newly-constructed DateTime.
@@ -5767,7 +5767,7 @@ class $ {
    * @return {Duration}
    */
   diffNow(e = "milliseconds", t = {}) {
-    return this.diff($.now(), e, t);
+    return this.diff(F.now(), e, t);
   }
   /**
    * Return an Interval spanning between this DateTime and another DateTime
@@ -5824,7 +5824,7 @@ class $ {
    */
   toRelative(e = {}) {
     if (!this.isValid) return null;
-    const t = e.base || $.fromObject({}, { zone: this.zone }), n = e.padding ? this < t ? -e.padding : e.padding : 0;
+    const t = e.base || F.fromObject({}, { zone: this.zone }), n = e.padding ? this < t ? -e.padding : e.padding : 0;
     let i = ["years", "months", "days", "hours", "minutes", "seconds"], a = e.unit;
     return Array.isArray(e.unit) && (i = e.unit, a = void 0), Sp(t, this.plus(n), {
       ...e,
@@ -5847,7 +5847,7 @@ class $ {
    * @example DateTime.now().minus({ days: 2 }).toRelativeCalendar() //=> "2 days ago"
    */
   toRelativeCalendar(e = {}) {
-    return this.isValid ? Sp(e.base || $.fromObject({}, { zone: this.zone }), this, {
+    return this.isValid ? Sp(e.base || F.fromObject({}, { zone: this.zone }), this, {
       ...e,
       numeric: "auto",
       units: ["years", "months", "days"],
@@ -5860,7 +5860,7 @@ class $ {
    * @return {DateTime} the min DateTime, or undefined if called with no argument
    */
   static min(...e) {
-    if (!e.every($.isDateTime))
+    if (!e.every(F.isDateTime))
       throw new Ue("min requires all arguments be DateTimes");
     return sp(e, (t) => t.valueOf(), Math.min);
   }
@@ -5870,7 +5870,7 @@ class $ {
    * @return {DateTime} the max DateTime, or undefined if called with no argument
    */
   static max(...e) {
-    if (!e.every($.isDateTime))
+    if (!e.every(F.isDateTime))
       throw new Ue("max requires all arguments be DateTimes");
     return sp(e, (t) => t.valueOf(), Math.max);
   }
@@ -5894,7 +5894,7 @@ class $ {
    * @deprecated use fromFormatExplain instead
    */
   static fromStringExplain(e, t, n = {}) {
-    return $.fromFormatExplain(e, t, n);
+    return F.fromFormatExplain(e, t, n);
   }
   /**
    * Build a parser for `fmt` using the given locale. This parser can be passed
@@ -5941,7 +5941,7 @@ class $ {
         `fromFormatParser called with a locale of ${o}, but the format parser was created for ${t.locale}`
       );
     const { result: s, zone: l, specificOffset: u, invalidReason: c } = t.explainFromTokens(e);
-    return c ? $.invalid(c) : ai(
+    return c ? F.invalid(c) : ai(
       s,
       l,
       n,
@@ -6107,55 +6107,46 @@ class $ {
   }
 }
 function pa(r) {
-  if ($.isDateTime(r))
+  if (F.isDateTime(r))
     return r;
   if (r && r.valueOf && jr(r.valueOf()))
-    return $.fromJSDate(r);
+    return F.fromJSDate(r);
   if (r && typeof r == "object")
-    return $.fromObject(r);
+    return F.fromObject(r);
   throw new Ue(
     `Unknown datetime argument: ${r}, of type ${typeof r}`
   );
 }
 function qi(r, e, t, n) {
-  const i = [], a = { zone: n }, o = $.fromJSDate(e, a);
+  const i = [], a = { zone: n }, o = F.fromJSDate(e, a);
   if (t === "hour") {
-    let s = $.fromJSDate(r, a).startOf("hour");
+    let s = F.fromJSDate(r, a).startOf("hour");
     for (; s.toMillis() <= o.toMillis(); )
       i.push(s.toMillis()), s = s.plus({ hours: 1 });
     return i;
   }
   if (t === "day") {
-    let s = $.fromJSDate(r, a).startOf("day");
+    let s = F.fromJSDate(r, a).startOf("day");
     for (; s.toMillis() <= o.toMillis(); )
       i.push(s.toMillis()), s = s.plus({ days: 1 });
     return i;
   }
   if (t === "week") {
-    let s = $.fromJSDate(r, a);
+    let s = F.fromJSDate(r, a);
     for (; s.toMillis() <= o.toMillis(); )
       i.push(s.toMillis()), s = s.plus({ weeks: 1 });
     return i;
   }
   {
-    const s = new Date(r.getTime());
-    s.setHours(0, 0, 0, 0), s.setDate(1);
-    const l = new Date(e.getTime());
-    for (; s.getFullYear() < l.getFullYear() || s.getFullYear() === l.getFullYear() && s.getMonth() <= l.getMonth(); )
-      i.push(s.getTime()), s.setMonth(s.getMonth() + 1);
+    let s = F.fromJSDate(r, a).startOf("month");
+    for (; s.toMillis() <= o.toMillis(); )
+      i.push(s.toMillis()), s = s.plus({ months: 1 });
   }
   return i;
 }
 function lM(r, e, t) {
   const n = { zone: t };
-  if (e === "hour")
-    return $.fromMillis(r, n).plus({ hours: 1 }).toMillis();
-  if (e === "day")
-    return $.fromMillis(r, n).plus({ days: 1 }).toMillis();
-  if (e === "week")
-    return $.fromMillis(r, n).plus({ weeks: 1 }).toMillis();
-  const i = new Date(r);
-  return i.setMonth(i.getMonth() + 1), i.getTime();
+  return e === "hour" ? F.fromMillis(r, n).plus({ hours: 1 }).toMillis() : e === "day" ? F.fromMillis(r, n).plus({ days: 1 }).toMillis() : e === "week" ? F.fromMillis(r, n).plus({ weeks: 1 }).toMillis() : F.fromMillis(r, n).plus({ months: 1 }).toMillis();
 }
 function uM(r, e) {
   return qi(
@@ -6751,10 +6742,10 @@ function $M(r, e, t, n) {
   if (!o)
     throw new Error("Invalid time-window config: unparseable preset duration");
   if (i === "year_over_year") {
-    const v = e.year, m = $.fromObject(
+    const v = e.year, m = F.fromObject(
       { year: v, month: 1, day: 1 },
       { zone: t }
-    ), p = e, g = v + a, y = $.fromObject(
+    ), p = e, g = v + a, y = F.fromObject(
       { year: g, month: 1, day: 1 },
       { zone: t }
     ), _ = y.plus(o).minus({ milliseconds: 1 });
@@ -6766,10 +6757,10 @@ function $M(r, e, t, n) {
       n
     );
   }
-  const s = e.year, l = e.month, u = $.fromObject(
+  const s = e.year, l = e.month, u = F.fromObject(
     { year: s, month: l, day: 1 },
     { zone: t }
-  ), c = e, f = s + a, d = $.fromObject(
+  ), c = e, f = s + a, d = F.fromObject(
     { year: f, month: l, day: 1 },
     { zone: t }
   ), h = d.plus(o).minus({ milliseconds: 1 });
@@ -6841,7 +6832,7 @@ function WM(r, e, t, n, i) {
   return l;
 }
 function vl(r, e, t, n = 24, i = "day") {
-  const a = e instanceof Date ? $.fromJSDate(e, { zone: t }) : e.setZone(t), o = r.aggregation ?? i, s = Math.min(r.count ?? 1, n);
+  const a = e instanceof Date ? F.fromJSDate(e, { zone: t }) : e.setZone(t), o = r.aggregation ?? i, s = Math.min(r.count ?? 1, n);
   return r.currentEndIsNow && r.referenceFullPeriod && s === 2 ? $M(r, a, t, o) : WM(r, a, t, s, o);
 }
 function GM(r, e, t) {
@@ -6873,7 +6864,7 @@ function YM(r, e, t, n, i = 24, a = "day") {
   const o = Math.min(0, Math.trunc(n));
   if (o === 0)
     return vl(r, e, t, i, a);
-  const s = e instanceof Date ? $.fromJSDate(e, { zone: t }) : e.setZone(t), l = ur(r.duration ?? "1y");
+  const s = e instanceof Date ? F.fromJSDate(e, { zone: t }) : e.setZone(t), l = ur(r.duration ?? "1y");
   let u = s;
   if (l)
     for (let f = 0; f < -o; f++)
@@ -6908,7 +6899,7 @@ var zf = function(r, e) {
     for (var i in n) Object.prototype.hasOwnProperty.call(n, i) && (t[i] = n[i]);
   }, zf(r, e);
 };
-function z(r, e) {
+function $(r, e) {
   if (typeof e != "function" && e !== null)
     throw new TypeError("Class extends value " + String(e) + " is not a constructor or null");
   zf(r, e);
@@ -7864,7 +7855,7 @@ function Nk() {
   q0(this.event);
 }
 var Fk = (function(r) {
-  z(e, r);
+  $(e, r);
   function e() {
     var t = r !== null && r.apply(this, arguments) || this;
     return t.handler = null, t;
@@ -7887,7 +7878,7 @@ var Fk = (function(r) {
   "mousemove",
   "contextmenu"
 ], Xu = new ve(0, 0, 0, 0), j0 = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t, n, i, a, o) {
     var s = r.call(this) || this;
     return s._hovered = new ya(0, 0), s.storage = t, s.painter = n, s.painterRoot = a, s._pointerSize = o, i = i || new Fk(), s.proxy = null, s.setHandlerProxy(i), s._draggingMgr = new _k(s), s;
@@ -9366,7 +9357,7 @@ function Li() {
   return (/* @__PURE__ */ new Date()).getTime();
 }
 var oC = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     var n = r.call(this) || this;
     return n._running = !1, n._time = 0, n._pausedTime = 0, n._pauseStart = 0, n._paused = !1, t = t || {}, n.stage = t.stage || {}, n;
@@ -9582,7 +9573,7 @@ var jp = /* @__PURE__ */ (function() {
   }
   return r;
 })(), dC = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t, n) {
     var i = r.call(this) || this;
     return i.__pointerCapturing = !1, i.dom = t, i.painterRoot = n, i._localHandlerScope = new jp(t, Bt), ic && (i._globalHandlerScope = new jp(document, Jf)), fC(i, i._localHandlerScope), i;
@@ -10202,7 +10193,7 @@ function cw(r, e, t, n, i, a, o, s) {
   }
 }
 var Fe = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     var n = r.call(this) || this;
     return n.isGroup = !0, n._children = [], n.attr(t), n;
@@ -10814,7 +10805,7 @@ function Ad(r, e) {
     var n = this, i;
     return XC(n) ? i = /** @class */
     (function(a) {
-      z(o, a);
+      $(o, a);
       function o() {
         return a.apply(this, arguments) || this;
       }
@@ -11174,7 +11165,7 @@ var ih = "__zr_style_" + Math.round(Math.random() * 10), Bn = {
 };
 Bn[ih] = !0;
 var um = ["z", "z2", "invisible"], pD = ["invisible"], Go = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -11850,7 +11841,7 @@ var Cw = me({
   "zlevel",
   "parent"
 ]), ge = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -12002,7 +11993,7 @@ var Cw = me({
     return !1;
   }, e.extend = function(t) {
     var n = (function(a) {
-      z(o, a);
+      $(o, a);
       function o(s) {
         var l = a.call(this, s) || this;
         return t.init && t.init.call(l, s), l;
@@ -12029,7 +12020,7 @@ var Cw = me({
   textBaseline: "top",
   miterLimit: 2
 }, Cw), Ml = (function(r) {
-  z(e, r);
+  $(e, r);
   function e() {
     return r !== null && r.apply(this, arguments) || this;
   }
@@ -12081,7 +12072,7 @@ function ND(r) {
   return !!(r && typeof r != "string" && r.width && r.height);
 }
 var an = (function(r) {
-  z(e, r);
+  $(e, r);
   function e() {
     return r !== null && r.apply(this, arguments) || this;
   }
@@ -12143,7 +12134,7 @@ var zD = /* @__PURE__ */ (function() {
   }
   return r;
 })(), $D = {}, Be = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -12186,7 +12177,7 @@ var vm = {
     borderRadius: !0
   }, au.style)
 }, ct = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     var n = r.call(this) || this;
     return n.type = "text", n._children = [], n._defaultStyle = vm, n.attr(t), n;
@@ -12834,7 +12825,7 @@ function gA(r) {
   return e.toStatic(), e;
 }
 var Bw = (function(r) {
-  z(e, r);
+  $(e, r);
   function e() {
     return r !== null && r.apply(this, arguments) || this;
   }
@@ -12864,7 +12855,7 @@ function yA(r, e) {
 }
 function _A(r, e) {
   var t = Hw(r, e), n = (function(i) {
-    z(a, i);
+    $(a, i);
     function a(o) {
       var s = i.call(this, o) || this;
       return s.applyTransform = t.applyTransform, s.buildPath = t.buildPath, s;
@@ -12893,7 +12884,7 @@ var bA = /* @__PURE__ */ (function() {
   }
   return r;
 })(), uu = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -12910,7 +12901,7 @@ var SA = /* @__PURE__ */ (function() {
   }
   return r;
 })(), Rd = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -13003,7 +12994,7 @@ var CA = /* @__PURE__ */ (function() {
   }
   return r;
 })(), cu = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -13022,7 +13013,7 @@ var DA = /* @__PURE__ */ (function() {
   }
   return r;
 })(), Nd = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -13083,7 +13074,7 @@ var PA = /* @__PURE__ */ (function() {
   }
   return r;
 })(), Fd = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -13100,7 +13091,7 @@ var LA = /* @__PURE__ */ (function() {
   }
   return r;
 })(), zd = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -13122,7 +13113,7 @@ var IA = {}, EA = /* @__PURE__ */ (function() {
   }
   return r;
 })(), Mr = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -13168,7 +13159,7 @@ function $m(r, e, t) {
   ];
 }
 var fu = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -13196,7 +13187,7 @@ var RA = /* @__PURE__ */ (function() {
   }
   return r;
 })(), hu = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t) {
     return r.call(this, t) || this;
   }
@@ -13214,7 +13205,7 @@ var RA = /* @__PURE__ */ (function() {
 })(ge);
 hu.prototype.type = "arc";
 var NA = (function(r) {
-  z(e, r);
+  $(e, r);
   function e() {
     var t = r !== null && r.apply(this, arguments) || this;
     return t.type = "compound", t;
@@ -13247,14 +13238,14 @@ var NA = (function(r) {
     });
   }, r;
 })(), Yw = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t, n, i, a, o, s) {
     var l = r.call(this, o) || this;
     return l.x = t ?? 0, l.y = n ?? 0, l.x2 = i ?? 1, l.y2 = a ?? 0, l.type = "linear", l.global = s || !1, l;
   }
   return e;
 })(Uw), FA = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t, n, i, a, o) {
     var s = r.call(this, a) || this;
     return s.x = t ?? 0.5, s.y = n ?? 0.5, s.r = i ?? 0.5, s.type = "radial", s.global = o || !1, s;
@@ -13302,7 +13293,7 @@ var NA = (function(r) {
     n[0] = s, n[1] = l;
   }, r;
 })(), zA = [], $A = (function(r) {
-  z(e, r);
+  $(e, r);
   function e() {
     var t = r !== null && r.apply(this, arguments) || this;
     return t.notClear = !0, t.incremental = !0, t._displayables = [], t._temporaryDisplayables = [], t._cursor = 0, t;
@@ -14636,7 +14627,7 @@ function PP(r, e) {
 var LP = Ae(), pe = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e(t, n, i) {
       var a = r.call(this, t, n, i) || this;
       return a.uid = gu("ec_cpt_model"), a;
@@ -14956,7 +14947,7 @@ function HP(r, e) {
 var bs, Ta, eg, tg = "\0_ec_inner", WP = 1, jd = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       return r !== null && r.apply(this, arguments) || this;
     }
@@ -16979,7 +16970,7 @@ function xs(r, e) {
 var HL = "__universalTransitionEnabled", rn = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t._selectedDataIndicesMap = {}, t;
@@ -18664,7 +18655,7 @@ function u1(r, e, t) {
 var c1 = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       return r !== null && r.apply(this, arguments) || this;
     }
@@ -18676,7 +18667,7 @@ f1.off = l1("off");
 var yi, Gc, Ds, Nr, Uc, Yc, Zc, Ca, Da, qg, Kg, qc, jg, As, Xg, h1, wt, Jg, d1 = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e(t, n, i) {
       var a = r.call(this, new dI()) || this;
       a._chartsViews = [], a._chartsMap = {}, a._componentsViews = [], a._componentsMap = {}, a._pendingActions = [], i = i || {}, U(n) && (n = v1[n]), a._dom = t;
@@ -19402,7 +19393,7 @@ var yi, Gc, Ds, Nr, Uc, Yc, Zc, Ca, Da, qg, Kg, qc, jg, As, Xg, h1, wt, Jg, d1 =
       Xg = function(f) {
         return new /** @class */
         ((function(d) {
-          z(h, d);
+          $(h, d);
           function h() {
             return d !== null && d.apply(this, arguments) || this;
           }
@@ -20453,7 +20444,7 @@ function Lu(r, e) {
 var uv = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e(t) {
       var n = r.call(this, t) || this;
       n.type = "ordinal";
@@ -20521,7 +20512,7 @@ hr.registerClass(uv);
 var Pn = Le, ca = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = "interval", t._interval = 0, t._intervalPrecision = 2, t;
@@ -20764,7 +20755,7 @@ var rE = function(r, e, t, n) {
 }, D1 = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e(t) {
       var n = r.call(this, t) || this;
       return n.type = "time", n;
@@ -21005,7 +20996,7 @@ hr.registerClass(D1);
 var oy = hr.prototype, po = ca.prototype, cE = Le, fE = Math.floor, hE = Math.ceil, Is = Math.pow, zt = Math.log, cv = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = "log", t.base = 10, t._originalScale = new ca(), t._interval = 0, t;
@@ -21644,7 +21635,7 @@ function NE(r) {
 var FE = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t.hasSymbolVisual = !0, t;
@@ -21743,7 +21734,7 @@ function zE(r, e) {
 var dv = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e(t, n, i, a) {
       var o = r.call(this) || this;
       return o.updateData(t, n, i, a), o;
@@ -22135,7 +22126,7 @@ var W1 = (
 ), WE = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e(t) {
       var n = r.call(this, t) || this;
       return n.type = "ec-polyline", n;
@@ -22192,7 +22183,7 @@ var W1 = (
 ), GE = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       return r !== null && r.apply(this, arguments) || this;
     }
@@ -22201,7 +22192,7 @@ var W1 = (
 ), UE = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e(t) {
       var n = r.call(this, t) || this;
       return n.type = "ec-polygon", n;
@@ -22488,7 +22479,7 @@ function rO(r, e) {
 var nO = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       return r !== null && r.apply(this, arguments) || this;
     }
@@ -22866,7 +22857,7 @@ function lO(r) {
 var uO = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       return r !== null && r.apply(this, arguments) || this;
     }
@@ -22890,7 +22881,7 @@ var uO = (
 ), Lh = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       return r !== null && r.apply(this, arguments) || this;
     }
@@ -23067,7 +23058,7 @@ function yy(r, e, t, n) {
     var o = le(le({}, dO[a], !0), n, !0), s = (
       /** @class */
       (function(l) {
-        z(u, l);
+        $(u, l);
         function u() {
           var c = l !== null && l.apply(this, arguments) || this;
           return c.type = e + "Axis." + a, c;
@@ -23121,7 +23112,7 @@ function wy(r) {
 var mO = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = "cartesian2d", t.dimensions = Ih, t;
@@ -23173,7 +23164,7 @@ var mO = (
 ), gO = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e(t, n, i, a, o) {
       var s = r.call(this, t, n, i) || this;
       return s.index = 0, s.type = a || "value", s.position = o || "bottom", s;
@@ -23884,7 +23875,7 @@ function Eo(r) {
 var Dy = {}, q1 = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -23961,7 +23952,7 @@ function OO(r) {
 var RO = ["axisLine", "axisTickLabel", "axisName"], NO = ["splitArea", "splitLine", "minorSplitLine"], K1 = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t.axisPointerClass = "CartesianAxisPointer", t;
@@ -24048,7 +24039,7 @@ var RO = ["axisLine", "axisTickLabel", "axisName"], NO = ["splitArea", "splitLin
 }, j1 = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -24058,7 +24049,7 @@ var RO = ["axisLine", "axisTickLabel", "axisName"], NO = ["splitArea", "splitLin
 ), zO = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = j1.type, t;
@@ -24068,7 +24059,7 @@ var RO = ["axisLine", "axisTickLabel", "axisName"], NO = ["splitArea", "splitLin
 ), $O = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = "grid", t;
@@ -24104,7 +24095,7 @@ var Py = Mr.prototype, af = fu.prototype, X1 = (
   })()
 );
 (function(r) {
-  z(e, r);
+  $(e, r);
   function e() {
     return r !== null && r.apply(this, arguments) || this;
   }
@@ -24116,7 +24107,7 @@ function of(r) {
 var VO = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e(t) {
       var n = r.call(this, t) || this;
       return n.type = "ec-line", n;
@@ -24170,7 +24161,7 @@ function Nh(r, e) {
 var WO = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e(t, n, i) {
       var a = r.call(this) || this;
       return a._createLine(t, n, i), a;
@@ -24671,7 +24662,7 @@ function JO(r, e, t) {
 var QO = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       return r !== null && r.apply(this, arguments) || this;
     }
@@ -24749,7 +24740,7 @@ function Vy(r) {
 var tR = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -24865,7 +24856,7 @@ function Fh(r, e) {
 var sR = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -25149,7 +25140,7 @@ function gR(r, e) {
 var yR = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -25479,7 +25470,7 @@ var PR = new Be({
 }), LR = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -25878,7 +25869,7 @@ function Rs(r) {
 var Ns = Ae(), Qn = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t.createdBySelf = !1, t;
@@ -25937,7 +25928,7 @@ qt(Qn, ev.prototype);
 var FR = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -26040,7 +26031,7 @@ function gv(r, e, t) {
 var hf = Ae(), fS = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -26091,7 +26082,7 @@ function Jy(r, e, t) {
 var VR = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -26152,7 +26143,7 @@ function WR(r) {
 var GR = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -26259,7 +26250,7 @@ function df(r, e, t, n, i) {
 var ZR = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -26370,7 +26361,7 @@ var jR = function(r, e) {
 }, Bh = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t.layoutMode = {
@@ -26546,7 +26537,7 @@ var jR = function(r, e) {
 ), wi = be, Vh = D, $s = Fe, hS = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t.newlineDisabled = !1, t;
@@ -26823,7 +26814,7 @@ function vS(r) {
 var tN = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t;
@@ -26865,7 +26856,7 @@ function r_(r, e, t) {
 var n_ = Fe, vf = ["width", "height"], pf = ["x", "y"], rN = (
   /** @class */
   (function(r) {
-    z(e, r);
+    $(e, r);
     function e() {
       var t = r !== null && r.apply(this, arguments) || this;
       return t.type = e.type, t.newlineDisabled = !0, t._currentIndex = 0, t;
@@ -27057,7 +27048,7 @@ function i_(r, e, t) {
   return o && (o.position = "absolute", o.left = "0", o.top = "0", o.width = i + "px", o.height = a + "px", n.setAttribute("data-zr-dom-id", r)), n.width = i * t, n.height = a * t, n;
 }
 var mf = (function(r) {
-  z(e, r);
+  $(e, r);
   function e(t, n, i) {
     var a = r.call(this) || this;
     a.motionBlur = !1, a.lastFrameAlpha = 0.7, a.dpr = 1, a.virtual = !1, a.config = {}, a.incremental = !1, a.zlevel = 0, a.maxRepaintRectCount = 5, a.__dirty = !0, a.__firstTimePaint = !0, a.__used = !1, a.__drawIndex = 0, a.__startIndex = 0, a.__endIndex = 0, a.__prevStartIndex = null, a.__prevEndIndex = null;
@@ -27473,12 +27464,12 @@ function pS(r, e) {
   return t !== void 0 && String(t).trim() !== "" ? String(t).trim() : ((n = r == null ? void 0 : r.locale) == null ? void 0 : n.language) ?? (r == null ? void 0 : r.language) ?? "en";
 }
 function fN(r, e, t, n) {
-  return $.fromMillis(r, { zone: e }).setLocale(t).toFormat(n);
+  return F.fromMillis(r, { zone: e }).setLocale(t).toFormat(n);
 }
 function hN(r, e, t, n, i, a) {
   const o = e[r];
   if (o == null) return "";
-  const s = $.fromMillis(o, { zone: t }), l = a == null ? void 0 : a.tailFromIndex, u = l != null && r >= l && l < e.length, c = r > 0 ? e[r - 1] : void 0, f = c != null ? $.fromMillis(c, { zone: t }) : void 0, d = !!f && (s.day !== f.day || s.month !== f.month || s.year !== f.year), h = !!f && s.year !== f.year, v = !!f && (s.month !== f.month || s.year !== f.year), m = r === 0, p = a == null ? void 0 : a.comparisonHints, g = { timeZone: t }, y = new Date(o), _ = (a == null ? void 0 : a.hour12) !== void 0 ? { hour12: a.hour12 } : {};
+  const s = F.fromMillis(o, { zone: t }), l = a == null ? void 0 : a.tailFromIndex, u = l != null && r >= l && l < e.length, c = r > 0 ? e[r - 1] : void 0, f = c != null ? F.fromMillis(c, { zone: t }) : void 0, d = !!f && (s.day !== f.day || s.month !== f.month || s.year !== f.year), h = !!f && s.year !== f.year, v = !!f && (s.month !== f.month || s.year !== f.year), m = r === 0, p = a == null ? void 0 : a.comparisonHints, g = { timeZone: t }, y = new Date(o), _ = (a == null ? void 0 : a.hour12) !== void 0 ? { hour12: a.hour12 } : {};
   if (u)
     switch (i) {
       case "day":
@@ -27629,7 +27620,7 @@ function o_(r) {
   if (c == null) return "";
   const f = s == null ? void 0 : s.trim();
   if (f)
-    return $.fromMillis(c, { zone: n }).setLocale(i).toFormat(f);
+    return F.fromMillis(c, { zone: n }).setLocale(i).toFormat(f);
   const d = new Date(c), h = { timeZone: n };
   switch (a) {
     case "month":
@@ -29768,7 +29759,7 @@ function d_(r, e, t) {
 }
 const bi = " – ";
 function Oo(r, e) {
-  return $.fromMillis(r.getTime(), { zone: e });
+  return F.fromMillis(r.getTime(), { zone: e });
 }
 function JN(r, e, t, n) {
   if ((e == null ? void 0 : e.currentEndIsNow) !== !0 || r.role !== "current" || r.aggregation === "hour")
@@ -29790,13 +29781,13 @@ function sl(r, e) {
   return r.startOf("day").year !== e.startOf("day").year;
 }
 function QN(r, e, t) {
-  const n = r.year, i = $.fromObject({ year: n, month: 1, day: 1 }, { zone: t }).startOf("day"), a = $.fromObject({ year: n, month: 12, day: 31 }, { zone: t }).endOf("day");
+  const n = r.year, i = F.fromObject({ year: n, month: 1, day: 1 }, { zone: t }).startOf("day"), a = F.fromObject({ year: n, month: 12, day: 31 }, { zone: t }).endOf("day");
   return !r.startOf("day").equals(i) || e.year !== n ? !1 : e >= a.startOf("day") && e <= a;
 }
 function eF(r, e, t) {
   if (!r.startOf("day").equals(r.startOf("month").startOf("day")) || r.year !== e.year || r.month !== e.month)
     return !1;
-  const n = $.fromObject(
+  const n = F.fromObject(
     { year: r.year, month: r.month, day: 1 },
     { zone: t }
   ).endOf("month").startOf("day");
@@ -29856,14 +29847,14 @@ function MS(r) {
     return !1;
 }
 function Iu(r, e, t) {
-  const n = $.fromJSDate(r, { zone: t });
+  const n = F.fromJSDate(r, { zone: t });
   return n.month === 1 && n.day === 1 ? String(n.year) : new Intl.DateTimeFormat(e, {
     month: "long",
     year: "numeric"
   }).format(r);
 }
 function rF(r, e, t, n) {
-  const i = $.fromJSDate(r, { zone: n }), a = $.fromJSDate(e, { zone: n }).plus({ milliseconds: 1 }), o = i.month === 1 && i.day === 1 && a.equals(i.startOf("year").plus({ years: 1 })), s = i.day === 1 && a.equals(i.startOf("month").plus({ months: 1 })), l = t === "current" && (i.month === 1 || i.day === 1);
+  const i = F.fromJSDate(r, { zone: n }), a = F.fromJSDate(e, { zone: n }).plus({ milliseconds: 1 }), o = i.month === 1 && i.day === 1 && a.equals(i.startOf("year").plus({ years: 1 })), s = i.day === 1 && a.equals(i.startOf("month").plus({ months: 1 })), l = t === "current" && (i.month === 1 || i.day === 1);
   return o || s || l;
 }
 function p_(r, e, t, n, i, a) {
@@ -29953,9 +29944,9 @@ function cF(r, e) {
   for (; (a = i.exec(r)) !== null; ) {
     a.index > n && t.push(r.slice(n, a.index));
     const o = a[1] ?? a[0], s = e[o] ?? a[0];
-    t.push(F`<span class="ebc-comment-emphasis">${s}</span>`), n = a.index + a[0].length;
+    t.push(z`<span class="ebc-comment-emphasis">${s}</span>`), n = a.index + a[0].length;
   }
-  return t.push(r.slice(n)), F`<div class="ebc-comment-text">${t}</div>`;
+  return t.push(r.slice(n)), z`<div class="ebc-comment-text">${t}</div>`;
 }
 function fF(r, e, t, n) {
   return r.status === "loading" ? { status: "loading" } : r.status === "error" ? {
@@ -30013,7 +30004,7 @@ function hF(r, e, t, n) {
         referencePeriod: ze
       }
     });
-    jt = ri.template !== void 0 ? cF(ri.template, ri.vars) : F`<div class="ebc-comment-text${ri.muted ? " ebc-comment-text--muted" : ""}">
+    jt = ri.template !== void 0 ? cF(ri.template, ri.vars) : z`<div class="ebc-comment-text${ri.muted ? " ebc-comment-text--muted" : ""}">
           ${n(ri.key, ri.vars)}
         </div>`;
   }
@@ -30942,7 +30933,7 @@ function wF(r, e, t) {
       aggregation: a,
       time_zone: t
     };
-  const d = l[1] ?? f, h = [1.4, 1.2, 1, 0.8, 0.6, 0.5, 0.5, 0.6, 0.8, 1, 1.2, 1.4], v = 15, m = (T) => 0.9 + 0.2 * (T * 7919 % 100 / 100), p = (T) => $.fromMillis(T, { zone: t }).month - 1, g = [];
+  const d = l[1] ?? f, h = [1.4, 1.2, 1, 0.8, 0.6, 0.5, 0.5, 0.6, 0.8, 1, 1.2, 1.4], v = 15, m = (T) => 0.9 + 0.2 * (T * 7919 % 100 / 100), p = (T) => F.fromMillis(T, { zone: t }).month - 1, g = [];
   let y = 0;
   for (let T = 0; T <= c; T++) {
     const C = s[T] ?? 0, k = v * (h[p(C)] ?? 1) * m(T);
@@ -31114,7 +31105,7 @@ function kF(r, e, t, n) {
 function PS(r, e, t) {
   if (!e)
     return { omitYearOnAxis: !1, dayOfMonthOnlyOnAxis: !1 };
-  const n = $.fromJSDate(r.start, { zone: t }).startOf("day"), i = $.fromJSDate(e.start, { zone: t }).startOf("day"), a = n.year !== i.year, o = !a && n.year === i.year && n.month !== i.month;
+  const n = F.fromJSDate(r.start, { zone: t }).startOf("day"), i = F.fromJSDate(e.start, { zone: t }).startOf("day"), a = n.year !== i.year, o = !a && n.year === i.year && n.month !== i.month;
   return { omitYearOnAxis: a, dayOfMonthOnlyOnAxis: o };
 }
 function __(r) {
@@ -31986,7 +31977,7 @@ function fz(r, e, t, n, i) {
   const a = Gl(e.key), o = e.control, s = (l) => l == null ? "" : String(l);
   switch (o.kind) {
     case "entity":
-      return Ht("ha-entity-picker") ? F`
+      return Ht("ha-entity-picker") ? z`
             <ha-entity-picker
               id=${a}
               .hass=${r.hass}
@@ -31996,7 +31987,7 @@ function fz(r, e, t, n, i) {
               ?disabled=${n}
               @change=${(l) => r.onFieldChange(e, l)}
             ></ha-entity-picker>
-          ` : F`
+          ` : z`
             <input
               id=${a}
               type="text"
@@ -32006,7 +31997,7 @@ function fz(r, e, t, n, i) {
             />
           `;
     case "icon":
-      return Ht("ha-icon-picker") ? F`
+      return Ht("ha-icon-picker") ? z`
             <ha-icon-picker
               id=${a}
               .hass=${r.hass}
@@ -32015,7 +32006,7 @@ function fz(r, e, t, n, i) {
               ?disabled=${n}
               @value-changed=${(l) => r.onFieldValueChanged(e, l)}
             ></ha-icon-picker>
-          ` : F`
+          ` : z`
             <input
               id=${a}
               type="text"
@@ -32025,7 +32016,7 @@ function fz(r, e, t, n, i) {
             />
           `;
     case "text":
-      return Ht("ha-input") ? F`
+      return Ht("ha-input") ? z`
             <ha-input
               id=${a}
               .label=${i(e.labelKey)}
@@ -32035,7 +32026,7 @@ function fz(r, e, t, n, i) {
               @focusin=${(l) => r.onFieldFocus(e, l)}
               @focusout=${() => r.onFieldBlur(e)}
             ></ha-input>
-          ` : F`
+          ` : z`
             <input
               id=${a}
               type="text"
@@ -32047,7 +32038,7 @@ function fz(r, e, t, n, i) {
             />
           `;
     case "number":
-      return Ht("ha-input") ? F`
+      return Ht("ha-input") ? z`
           <ha-input
             id=${a}
             type="number"
@@ -32060,9 +32051,9 @@ function fz(r, e, t, n, i) {
             @focusin=${(l) => r.onFieldFocus(e, l)}
             @focusout=${() => r.onFieldBlur(e)}
           >
-            ${o.suffix ? F`<span slot="end" class="field-suffix">${o.suffix}</span>` : xe}
+            ${o.suffix ? z`<span slot="end" class="field-suffix">${o.suffix}</span>` : xe}
           </ha-input>
-        ` : F`
+        ` : z`
         <div class="field-number-box">
           <input
             id=${a}
@@ -32075,18 +32066,18 @@ function fz(r, e, t, n, i) {
             @focusin=${(l) => r.onFieldFocus(e, l)}
             @focusout=${() => r.onFieldBlur(e)}
           />
-          ${o.suffix ? F`<span class="field-suffix">${o.suffix}</span>` : xe}
+          ${o.suffix ? z`<span class="field-suffix">${o.suffix}</span>` : xe}
         </div>
       `;
     case "select": {
       const l = o.options.map(
-        (u) => F`
+        (u) => z`
           <option value=${u.value} ?selected=${s(t) === u.value}>
             ${i(u.labelKey)}
           </option>
         `
       );
-      return Ht("ha-select") ? F`
+      return Ht("ha-select") ? z`
             <ha-select
               id=${a}
               .label=${i(e.labelKey)}
@@ -32098,7 +32089,7 @@ function fz(r, e, t, n, i) {
               ?disabled=${n}
               @selected=${(u) => r.onFieldSelect(e, u)}
             ></ha-select>
-          ` : F`
+          ` : z`
             <select
               id=${a}
               .value=${s(t)}
@@ -32110,27 +32101,27 @@ function fz(r, e, t, n, i) {
           `;
     }
     case "boolean":
-      return e.dummy ? Ht("ha-switch") ? F`
+      return e.dummy ? Ht("ha-switch") ? z`
               <ha-switch
                 id=${a}
                 .checked=${!0}
                 ?disabled=${!0}
               ></ha-switch>
-            ` : F`
+            ` : z`
               <input
                 id=${a}
                 type="checkbox"
                 .checked=${!0}
                 ?disabled=${!0}
               />
-            ` : Ht("ha-switch") ? F`
+            ` : Ht("ha-switch") ? z`
             <ha-switch
               id=${a}
               .checked=${!!t}
               ?disabled=${n}
               @change=${(l) => r.onFieldChange(e, l)}
             ></ha-switch>
-          ` : F`
+          ` : z`
             <input
               id=${a}
               type="checkbox"
@@ -32140,7 +32131,7 @@ function fz(r, e, t, n, i) {
             />
           `;
     case "slider":
-      return Ht("ha-slider") ? F`
+      return Ht("ha-slider") ? z`
             <ha-slider
               id=${a}
               .value=${Number(t ?? o.min ?? 0)}
@@ -32150,7 +32141,7 @@ function fz(r, e, t, n, i) {
               ?disabled=${n}
               @change=${(l) => r.onFieldChange(e, l)}
             ></ha-slider>
-          ` : F`
+          ` : z`
             <input
               id=${a}
               type="range"
@@ -32163,7 +32154,7 @@ function fz(r, e, t, n, i) {
             />
           `;
     case "color":
-      return Ht("ha-color-picker") ? F`
+      return Ht("ha-color-picker") ? z`
             <ha-color-picker
               id=${a}
               .label=${i(e.labelKey)}
@@ -32171,7 +32162,7 @@ function fz(r, e, t, n, i) {
               ?disabled=${n}
               @value-changed=${(l) => r.onFieldValueChanged(e, l)}
             ></ha-color-picker>
-          ` : F`
+          ` : z`
             <input
               id=${a}
               type="text"
@@ -32192,10 +32183,10 @@ function fz(r, e, t, n, i) {
 }
 function hz(r, e) {
   const t = r.control.kind, n = ES(t);
-  return n !== null && Ht(n) && cz(t) ? xe : F`
+  return n !== null && Ht(n) && cz(t) ? xe : z`
     <label class="field-label" for=${Gl(r.key)}>
       ${e(r.labelKey)}
-      ${r.required ? F`<span class="req">*</span>` : ""}
+      ${r.required ? z`<span class="req">*</span>` : ""}
     </label>
   `;
 }
@@ -32455,7 +32446,7 @@ class ha extends (qh = Oi, BS = [LS({ attribute: !1 })], $S = [b_()], zS = [b_()
     const d = (y, _ = "") => {
       var S;
       const w = l ? y.column ? `grid-column: ${y.column}; grid-row: ${u.get(y.key)}` : "grid-column: 1 / -1" : "";
-      return F`
+      return z`
       <div
         class=${_ ? `field ${_}` : "field"}
         data-field=${y.key}
@@ -32470,7 +32461,7 @@ class ha extends (qh = Oi, BS = [LS({ attribute: !1 })], $S = [b_()], zS = [b_()
         ((S = y.disabledWhen) == null ? void 0 : S.call(y, t)) ?? !1,
         n
       )}
-        ${y.helperKey ? F`<p class="field-helper">${n(y.helperKey)}</p>` : xe}
+        ${y.helperKey ? z`<p class="field-helper">${n(y.helperKey)}</p>` : xe}
       </div>
     `;
     }, h = [];
@@ -32479,7 +32470,7 @@ class ha extends (qh = Oi, BS = [LS({ attribute: !1 })], $S = [b_()], zS = [b_()
       if (y.subsection !== v && (v = y.subsection, y.subsection)) {
         const w = c.get(y.subsection), S = l && w !== void 0 ? `grid-column: ${w}; grid-row: 1` : "";
         h.push(
-          F`<div
+          z`<div
               class="subsection-header"
               style=${S || xe}
             >${n(y.subsection)}</div>`
@@ -32489,7 +32480,7 @@ class ha extends (qh = Oi, BS = [LS({ attribute: !1 })], $S = [b_()], zS = [b_()
         continue;
       const _ = f.get(y.key) ?? [];
       _.length === 0 ? h.push(d(y)) : h.push(
-        F`
+        z`
             <div class="field-row">
               ${d(y, "field-main")}
               ${_.map(
@@ -32505,7 +32496,7 @@ class ha extends (qh = Oi, BS = [LS({ attribute: !1 })], $S = [b_()], zS = [b_()
           `
       );
     }
-    const m = l ? F`<div class="section-columns">${h}</div>` : F`${h}`, p = F`
+    const m = l ? z`<div class="section-columns">${h}</div>` : z`${h}`, p = z`
       <a
         class="section-docs-link"
         href=${LF[e]}
@@ -32518,7 +32509,7 @@ class ha extends (qh = Oi, BS = [LS({ attribute: !1 })], $S = [b_()], zS = [b_()
         <ha-icon icon="mdi:help-circle-outline"></ha-icon>
       </a>
     `;
-    return Ht("ha-expansion-panel") ? F`
+    return Ht("ha-expansion-panel") ? z`
           <ha-expansion-panel
             class="editor-section"
             data-section=${e}
@@ -32535,7 +32526,7 @@ class ha extends (qh = Oi, BS = [LS({ attribute: !1 })], $S = [b_()], zS = [b_()
             <div slot="icons" class="section-header-actions">${p}</div>
             ${m}
           </ha-expansion-panel>
-        ` : F`
+        ` : z`
           <div
             class="editor-section"
             data-section=${e}
@@ -32562,11 +32553,11 @@ class ha extends (qh = Oi, BS = [LS({ attribute: !1 })], $S = [b_()], zS = [b_()
   }
   render() {
     if (!this._config)
-      return F``;
+      return z``;
     const e = this._config, t = zn(this._labelLanguage()), n = t("editor.visual_mode"), i = t("editor.yaml_mode"), a = this._controlCtx(e);
-    return F`
+    return z`
       <div class="editor">
-        ${this._yaml.supported() ? F`
+        ${this._yaml.supported() ? z`
               <div class="toggle-row">
                 <button
                   type="button"
@@ -32584,20 +32575,20 @@ class ha extends (qh = Oi, BS = [LS({ attribute: !1 })], $S = [b_()], zS = [b_()
                 </button>
               </div>
             ` : ""}
-        ${this._editorMode === "visual" ? F`
+        ${this._editorMode === "visual" ? z`
               <div class="sections" @scroll=${this._onScroll}>
                 ${PF.map(
       (o) => this._renderSection(o, e, t, a)
     )}
               </div>
-            ` : F`
+            ` : z`
               <textarea
                 class="yaml-editor"
                 .value=${this._yaml.text}
                 @input=${this._onYamlInput}
                 @blur=${() => this._yaml.flush()}
               ></textarea>
-              ${this._yaml.parseError ? F`<p class="error">${t("editor.yaml_error")}: ${this._yaml.parseError}</p>` : ""}
+              ${this._yaml.parseError ? z`<p class="error">${t("editor.yaml_error")}: ${this._yaml.parseError}</p>` : ""}
             `}
       </div>
     `;
@@ -33291,19 +33282,19 @@ const Ul = class Ul extends Oi {
   }
   render() {
     if (!this._config || !this.hass)
-      return F``;
+      return z``;
     const e = nr(this.hass, this._config), t = zn(e.language), n = fF(
       this._state,
       this._config,
       this.hass,
       (i, a) => this._localizeOrError(t, i, a)
     );
-    return n.status === "loading" ? F`<ha-card class="ebc-card">
+    return n.status === "loading" ? z`<ha-card class="ebc-card">
         <div class="loading">
           <ha-circular-progress active size="small"></ha-circular-progress>
           <span>${this._localizeOrError(t, "status.loading")}</span>
         </div>
-      </ha-card>` : n.status === "error" ? F`<ha-card class="ebc-card">
+      </ha-card>` : n.status === "error" ? z`<ha-card class="ebc-card">
         <ha-alert alert-type="error">
           ${this._localizeOrError(
       t,
@@ -33311,11 +33302,11 @@ const Ul = class Ul extends Oi {
       n.errorParams
     )}
         </ha-alert>
-      </ha-card>` : n.status === "no-data" ? F`<ha-card class="ebc-card">
+      </ha-card>` : n.status === "no-data" ? z`<ha-card class="ebc-card">
         <ha-alert alert-type="info">
           ${this._localizeOrError(t, "status.no_data")}
         </ha-alert>
-      </ha-card>` : F`<ha-card class="ebc-card">
+      </ha-card>` : z`<ha-card class="ebc-card">
       <div class="content ebc-content">
         ${this._renderHeader(n, t)}
         ${this._renderComparisonSection(n, t)}
@@ -33328,24 +33319,24 @@ const Ul = class Ul extends Oi {
   }
   /** Header region (icon + title + entity id) — markup 1:1 with the old render(). */
   _renderHeader(e, t) {
-    return e.shouldRenderHeader ? F`<div
+    return e.shouldRenderHeader ? z`<div
       class="ebc-section ebc-section--header"
       role="region"
       aria-label=${this._localizeOrError(t, "section.header")}
     >
       <div class="ebc-header-row">
-        ${e.showIcon ? F`<div class="ebc-header-icon-wrap">
-              ${e.effectiveIcon ? F`<ha-icon
+        ${e.showIcon ? z`<div class="ebc-header-icon-wrap">
+              ${e.effectiveIcon ? z`<ha-icon
                     class="ebc-icon"
                     .icon=${e.effectiveIcon}
-                  ></ha-icon>` : e.entityState ? F`<ha-state-icon
+                  ></ha-icon>` : e.entityState ? z`<ha-state-icon
                       class="ebc-icon"
                       .hass=${this.hass}
                       .stateObj=${e.entityState}
                     ></ha-state-icon>` : null}
             </div>` : null}
         <div class="ebc-header-text">
-          ${e.showTitle && e.effectiveTitle ? F`<div class="ebc-header-title">${e.effectiveTitle}</div>` : null}
+          ${e.showTitle && e.effectiveTitle ? z`<div class="ebc-header-title">${e.effectiveTitle}</div>` : null}
           <div class="ebc-header-entity">${this._config.entity}</div>
         </div>
       </div>
@@ -33353,7 +33344,7 @@ const Ul = class Ul extends Oi {
   }
   /** Figma "Data series info" panel — current vs reference "to today" values + delta chip. */
   _renderComparisonSection(e, t) {
-    return e.showComparisonSection ? F`<div
+    return e.showComparisonSection ? z`<div
       class="ebc-section ebc-section--comparison"
       role="region"
       aria-label=${this._localizeOrError(t, "section.comparison")}
@@ -33377,7 +33368,7 @@ const Ul = class Ul extends Oi {
             <span class="ebc-value-num--current">${e.currentSummaryNumber}</span>
             <span class="ebc-value-unit">${e.displayUnit}</span>
           </div>
-          ${e.singleWindow ? null : F`<div
+          ${e.singleWindow ? null : z`<div
                 class="ebc-delta-chip ${e.semTone}"
                 aria-label=${this._localizeOrError(
       t,
@@ -33405,10 +33396,10 @@ const Ul = class Ul extends Oi {
             ${this._localizeOrError(t, "summary.to_this_day")}
           </div>
           <div class="ebc-value-row">
-            ${e.referenceSummaryNumber != null ? F`<span class="ebc-value-num--reference"
+            ${e.referenceSummaryNumber != null ? z`<span class="ebc-value-num--reference"
                     >${e.referenceSummaryNumber}</span
                   >
-                  <span class="ebc-value-unit">${e.displayUnit}</span>` : F`<span class="ebc-value-num--reference">—</span>
+                  <span class="ebc-value-unit">${e.displayUnit}</span>` : z`<span class="ebc-value-num--reference">—</span>
                   <span class="ebc-value-unit">${e.displayUnit}</span>`}
           </div>
         </div>
@@ -33423,7 +33414,7 @@ const Ul = class Ul extends Oi {
    * single-window mode, where no reference window exists).
    */
   _renderForecastTotalSection(e, t) {
-    return e.showForecastTotalPanel ? F`<div
+    return e.showForecastTotalPanel ? z`<div
       class="ebc-section ebc-section--forecast-total"
       role="region"
       aria-label=${this._localizeOrError(
@@ -33437,10 +33428,10 @@ const Ul = class Ul extends Oi {
             ${this._localizeOrError(t, "forecast.panel_forecast")}
           </div>
           <div class="ebc-surface-value-row">
-            ${e.forecastValueText != null ? F`<span class="ebc-surface-value-num"
+            ${e.forecastValueText != null ? z`<span class="ebc-surface-value-num"
                     >${e.forecastValueText}</span
                   >
-                  <span class="ebc-surface-value-unit">${e.forecastUnit}</span>` : F`<span class="ebc-surface-value-num ebc-surface-value-num--muted"
+                  <span class="ebc-surface-value-unit">${e.forecastUnit}</span>` : z`<span class="ebc-surface-value-num ebc-surface-value-num--muted"
                     >---</span
                   >
                   <span class="ebc-surface-value-unit">${e.forecastUnit}</span>`}
@@ -33453,10 +33444,10 @@ const Ul = class Ul extends Oi {
             ${this._localizeOrError(t, "forecast.panel_total")}
           </div>
           <div class="ebc-surface-value-row">
-            ${e.panelTotalText != null ? F`<span class="ebc-surface-value-num"
+            ${e.panelTotalText != null ? z`<span class="ebc-surface-value-num"
                     >${e.panelTotalText}</span
                   >
-                  <span class="ebc-surface-value-unit">${e.forecastUnit}</span>` : F`<span class="ebc-surface-value-num ebc-surface-value-num--muted"
+                  <span class="ebc-surface-value-unit">${e.forecastUnit}</span>` : z`<span class="ebc-surface-value-num ebc-surface-value-num--muted"
                     >---</span
                   >
                   <span class="ebc-surface-value-unit">${e.forecastUnit}</span>`}
@@ -33476,16 +33467,16 @@ const Ul = class Ul extends Oi {
    */
   _renderChartSection(e, t) {
     const n = this.previewShift < 0, i = this._config.show_preview_controls !== !1;
-    return F`<div
+    return z`<div
       class="ebc-section ebc-section--chart"
       role="region"
       aria-label=${this._localizeOrError(t, "section.chart")}
     >
-      ${i ? F`<div class="ebc-chart-controls">
-            ${n ? F`<span class="ebc-preview-indication" role="status">
+      ${i ? z`<div class="ebc-chart-controls">
+            ${n ? z`<span class="ebc-preview-indication" role="status">
                   ${e.previewIndicationText}
                 </span>` : null}
-            ${n ? F`<button
+            ${n ? z`<button
                   class="ebc-chart-control ebc-chart-control--reset"
                   type="button"
                   ?disabled=${this._previewLoading}
@@ -33507,7 +33498,7 @@ const Ul = class Ul extends Oi {
                  dimmed per .ebc-chart-control:disabled (HA disabled-button
                  standard); while a shift is active it is enabled. The back and
                  reset buttons are disabled only during an in-place preview load. -->
-            ${this.preview ? F`<button
+            ${this.preview ? z`<button
                   class="ebc-chart-control"
                   type="button"
                   aria-disabled="true"
@@ -33519,7 +33510,7 @@ const Ul = class Ul extends Oi {
                   @click=${() => this._onPreviewStep("back")}
                 >
                   <ha-icon icon="mdi:chevron-left"></ha-icon>
-                </button>` : F`<button
+                </button>` : z`<button
                   class="ebc-chart-control"
                   type="button"
                   ?disabled=${this._previewLoading}
@@ -33531,7 +33522,7 @@ const Ul = class Ul extends Oi {
                 >
                   <ha-icon icon="mdi:chevron-left"></ha-icon>
                 </button>`}
-            ${this.preview ? F`<button
+            ${this.preview ? z`<button
                   class="ebc-chart-control"
                   type="button"
                   aria-disabled="true"
@@ -33543,7 +33534,7 @@ const Ul = class Ul extends Oi {
                   @click=${() => this._onPreviewStep("forward")}
                 >
                   <ha-icon icon="mdi:chevron-right"></ha-icon>
-                </button>` : F`<button
+                </button>` : z`<button
                   class="ebc-chart-control"
                   type="button"
                   ?disabled=${this._previewLoading || this.previewShift >= 0}
@@ -33560,12 +33551,12 @@ const Ul = class Ul extends Oi {
         <div
           class="chart-container ebc-chart ${this._previewLoading ? "ebc-chart--loading" : ""}"
         ></div>
-        ${n && !this._previewLoading && e.previewChartNoData ? F`<div class="ebc-chart-nodata-overlay" role="status">
+        ${n && !this._previewLoading && e.previewChartNoData ? z`<div class="ebc-chart-nodata-overlay" role="status">
               <ha-alert alert-type="info">
                 ${this._localizeOrError(t, "status.no_data")}
               </ha-alert>
             </div>` : null}
-        ${this._previewLoading ? F`<div class="ebc-chart-loading-overlay" role="status">
+        ${this._previewLoading ? z`<div class="ebc-chart-loading-overlay" role="status">
               <ha-circular-progress active size="small"></ha-circular-progress>
               <span>${this._localizeOrError(t, "preview.loading")}</span>
             </div>` : null}
@@ -33574,7 +33565,7 @@ const Ul = class Ul extends Oi {
   }
   /** Narrative comment section (icon + rendered narrative sentence). */
   _renderNarrativeSection(e, t) {
-    return !e.showNarrativeSection || e.narrativeBody == null ? null : F`<div
+    return !e.showNarrativeSection || e.narrativeBody == null ? null : z`<div
       class="ebc-section ebc-section--comment"
       role="region"
       aria-label=${this._localizeOrError(t, "section.comment")}
@@ -33590,7 +33581,7 @@ const Ul = class Ul extends Oi {
   }
   /** Data-quality warning strip (one line per issue). */
   _renderWarningSection(e, t) {
-    return e.showWarningStrip ? F`<div
+    return e.showWarningStrip ? z`<div
       class="ebc-section ebc-section--warning"
       role="region"
       aria-label=${this._localizeOrError(t, "section.warning")}
@@ -33601,7 +33592,7 @@ const Ul = class Ul extends Oi {
       ></ha-icon>
       <div class="ebc-warning-lines">
         ${e.warningMessages.map(
-      (n) => F`<div class="ebc-warning-line">${n}</div>`
+      (n) => z`<div class="ebc-warning-line">${n}</div>`
     )}
       </div>
     </div>` : null;
