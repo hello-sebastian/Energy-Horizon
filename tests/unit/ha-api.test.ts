@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
 import { describe, it, expect } from "vitest";
 import {
+  advanceSlotStartMs,
   buildChartTimeline,
   carryForwardCurrentCumulativeAtNow,
   countBucketsForWindow,
@@ -968,6 +969,47 @@ describe("buildChartTimeline (006 FR-C / FR-D / FR-H)", () => {
     const utc = buildChartTimeline(windows, mergedMinimal, "UTC");
     const warsaw = buildChartTimeline(windows, mergedMinimal, "Europe/Warsaw");
     expect(utc.timeline[0]).not.toBe(warsaw.timeline[0]);
+  });
+
+  it("uses IANA time zone for month buckets, not implicit local drift (issue #79)", () => {
+    // Suite runs TZ=UTC: pre-fix native Date math gave the UTC month start
+    // (2025-06-01T00:00Z) regardless of `timeZone`; the Warsaw month start
+    // is 2025-05-31T22:00Z.
+    const rangeStart = new Date(Date.UTC(2025, 5, 15, 6, 0, 0, 0));
+    const rangeEnd = new Date(Date.UTC(2025, 5, 18, 6, 0, 0, 0));
+    const slots = buildTimelineSlots(
+      rangeStart,
+      rangeEnd,
+      "month",
+      "Europe/Warsaw"
+    );
+    const expected = [
+      DateTime.fromObject(
+        { year: 2025, month: 6, day: 1 },
+        { zone: "Europe/Warsaw" }
+      ).toMillis()
+    ];
+    expect(slots).toEqual(expected);
+  });
+
+  it("advances month buckets in the IANA time zone, not the browser zone (issue #79)", () => {
+    // Pre-fix native setMonth kept the browser-local day number: Feb 1 Warsaw
+    // (Jan 31 23:00Z) rolled over to Mar 3 (Feb 31 overflow) instead of
+    // Mar 1 Warsaw (Feb 28 23:00Z).
+    const zone = "Europe/Warsaw";
+    for (let m = 1; m <= 12; m++) {
+      const start = DateTime.fromObject(
+        { year: 2026, month: m, day: 1 },
+        { zone }
+      );
+      const expected = DateTime.fromObject(
+        { year: m === 12 ? 2027 : 2026, month: m === 12 ? 1 : m + 1, day: 1 },
+        { zone }
+      ).toMillis();
+      expect(advanceSlotStartMs(start.toMillis(), "month", zone)).toBe(
+        expected
+      );
+    }
   });
 
   it("N=2 unequal calendar months (day): axis = max slots, forecast from window 0 (golden G5)", () => {

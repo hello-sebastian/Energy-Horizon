@@ -44,20 +44,13 @@ export function buildTimelineSlots(
     return timeline;
   }
 
-  // Month slots: keep native `Date` calendar math to match legacy chart behavior
-  // (tests and card use `new Date(y, m, d)` local dates; mixing with Luxon+UTC shifts boundaries).
+  // Month slots follow the card's zone like every other branch (issue #79);
+  // native `Date` calendar math would use the browser's zone instead.
   {
-    const cursor = new Date(rangeStart.getTime());
-    cursor.setHours(0, 0, 0, 0);
-    cursor.setDate(1);
-    const fullEnd = new Date(rangeEnd.getTime());
-    while (
-      cursor.getFullYear() < fullEnd.getFullYear() ||
-      (cursor.getFullYear() === fullEnd.getFullYear() &&
-        cursor.getMonth() <= fullEnd.getMonth())
-    ) {
-      timeline.push(cursor.getTime());
-      cursor.setMonth(cursor.getMonth() + 1);
+    let cursor = DateTime.fromJSDate(rangeStart, zone).startOf("month");
+    while (cursor.toMillis() <= endDt.toMillis()) {
+      timeline.push(cursor.toMillis());
+      cursor = cursor.plus({ months: 1 });
     }
   }
   return timeline;
@@ -79,9 +72,7 @@ export function advanceSlotStartMs(
   if (aggregation === "week") {
     return DateTime.fromMillis(prevStartMs, zone).plus({ weeks: 1 }).toMillis();
   }
-  const d = new Date(prevStartMs);
-  d.setMonth(d.getMonth() + 1);
-  return d.getTime();
+  return DateTime.fromMillis(prevStartMs, zone).plus({ months: 1 }).toMillis();
 }
 
 /**
