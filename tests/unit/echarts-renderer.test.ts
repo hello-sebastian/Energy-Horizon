@@ -3033,4 +3033,284 @@ describe('EChartsRenderer', () => {
       document.body.removeChild(container);
     });
   });
+
+  describe("Issue #80: update() fast path — unchanged inputs skip all O(n) work", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const DAY_MS = 86400000;
+    const HOUR_MS = 3600000;
+
+    function buildFastPathConfig(
+      overrides: Partial<ChartRendererConfig> = {}
+    ): ChartRendererConfig {
+      return {
+        primaryColor: "#00ADEF",
+        fillCurrent: true,
+        fillReference: false,
+        fillCurrentOpacity: 40,
+        fillReferenceOpacity: 40,
+        fillCurrentGradient: false,
+        fillReferenceGradient: false,
+        connectNulls: true,
+        comparisonMode: "year_over_year",
+        language: "en-US",
+        numberLocale: "en-US",
+        xAxisLabelLocale: "en-US",
+        precision: 1,
+        forecastLabel: "Forecast",
+        showForecast: false,
+        showLegend: false,
+        unit: "kWh",
+        periodLabel: "",
+        haTimeZone: "UTC",
+        primaryAggregation: "day",
+        mergedDurationMs: DAY_MS * 365,
+        ...overrides
+      };
+    }
+
+    function buildFastPathSeries(
+      points: Array<{ timestamp: number; value: number }>,
+      aggregation: ComparisonSeries["aggregation"] = "day"
+    ): ComparisonSeries {
+      return {
+        current: {
+          points: points.map((p) => ({ timestamp: p.timestamp, value: p.value })),
+          unit: "kWh",
+          periodLabel: "",
+          total: 0
+        },
+        reference: undefined,
+        aggregation,
+        time_zone: "UTC"
+      };
+    }
+
+    it("identical inputs: skips setOption AND the alignment pass (the O(n) work issue #80 is about)", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const renderer = new EChartsRenderer(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const timeline = [day0, day0 + DAY_MS, day0 + 2 * DAY_MS];
+      const series = buildFastPathSeries([
+        { timestamp: day0 + 10, value: 10 },
+        { timestamp: day0 + DAY_MS + 10, value: 20 }
+      ]);
+      const cfg = buildFastPathConfig();
+      const labels = { current: "Current", reference: "Reference" };
+      // The fast path must return BEFORE alignSeriesOnTimeline — that call is
+      // the O(n) dataset walk the issue is about, so its call count is the
+      // observable proof the skip happened ahead of the work, not at the hash.
+      const alignSpy = vi.spyOn(renderer as any, "alignSeriesOnTimeline");
+
+      renderer.update(series, timeline, cfg, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+      expect(alignSpy).toHaveBeenCalledTimes(1);
+
+      renderer.update(series, timeline, cfg, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+      expect(alignSpy).toHaveBeenCalledTimes(1);
+
+      alignSpy.mockRestore();
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("equal-contents series with a new identity: fast path misses, hash fallback still skips", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const renderer = new EChartsRenderer(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const timeline = [day0, day0 + DAY_MS, day0 + 2 * DAY_MS];
+      const points = [
+        { timestamp: day0 + 10, value: 10 },
+        { timestamp: day0 + DAY_MS + 10, value: 20 }
+      ];
+      const series = buildFastPathSeries(points);
+      const cfg = buildFastPathConfig();
+      const labels = { current: "Current", reference: "Reference" };
+      const alignSpy = vi.spyOn(renderer as any, "alignSeriesOnTimeline");
+
+      renderer.update(series, timeline, cfg, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+      setOptionMock.mockClear();
+
+      // New object, equal contents: the identity check misses (conservative),
+      // the full path runs, and the pre-existing value hash still skips.
+      renderer.update(buildFastPathSeries(points), timeline, cfg, labels);
+      expect(alignSpy).toHaveBeenCalledTimes(2);
+      expect(setOptionMock).toHaveBeenCalledTimes(0);
+
+      alignSpy.mockRestore();
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("config value change: re-renders despite unchanged series/timeline identities", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const renderer = new EChartsRenderer(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const timeline = [day0, day0 + DAY_MS, day0 + 2 * DAY_MS];
+      const series = buildFastPathSeries([
+        { timestamp: day0 + 10, value: 10 },
+        { timestamp: day0 + DAY_MS + 10, value: 20 }
+      ]);
+      const cfg = buildFastPathConfig();
+      const labels = { current: "Current", reference: "Reference" };
+
+      renderer.update(series, timeline, cfg, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+      setOptionMock.mockClear();
+
+      renderer.update(series, timeline, { ...cfg, precision: 2 }, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("carry-forward: crossing the now-slot boundary re-renders (day aggregation)", () => {
+      vi.useFakeTimers();
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const renderer = new EChartsRenderer(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const timeline = [day0, day0 + DAY_MS, day0 + 2 * DAY_MS];
+      const series = buildFastPathSeries([
+        { timestamp: day0 + 10, value: 10 },
+        { timestamp: day0 + DAY_MS + 10, value: 20 }
+      ]);
+      const cfg = buildFastPathConfig({
+        currentWindowStartMs: day0,
+        currentWindowEndMs: day0 + 3 * DAY_MS,
+        windowAlignStartsMs: [day0]
+      });
+      const labels = { current: "Current", reference: "Reference" };
+
+      // Last hour of slot 1: nothing to carry forward (slot 1 has a value).
+      vi.setSystemTime(day0 + 2 * DAY_MS - HOUR_MS);
+      renderer.update(series, timeline, cfg, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+      setOptionMock.mockClear();
+
+      // Same identities and config, but "now" crossed into slot 2, whose
+      // aligned value is null: the carry-forward fill changes the rendered
+      // values, so the chart MUST re-render. The now-slot key is the cheap
+      // input that lets the fast path see this without aligning first.
+      vi.setSystemTime(day0 + 2 * DAY_MS + HOUR_MS);
+      renderer.update(series, timeline, cfg, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("hour aggregation: carry-forward never runs, so the constant key keeps skipping across hour boundaries", () => {
+      vi.useFakeTimers();
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const renderer = new EChartsRenderer(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const timeline = [
+        day0,
+        day0 + HOUR_MS,
+        day0 + 2 * HOUR_MS,
+        day0 + 3 * HOUR_MS
+      ];
+      const series = buildFastPathSeries(
+        [
+          { timestamp: day0 + 10, value: 10 },
+          { timestamp: day0 + HOUR_MS + 10, value: 20 }
+        ],
+        "hour"
+      );
+      const cfg = buildFastPathConfig({
+        primaryAggregation: "hour",
+        currentWindowStartMs: day0,
+        currentWindowEndMs: day0 + 3 * HOUR_MS,
+        windowAlignStartsMs: [day0]
+      });
+      const labels = { current: "Current", reference: "Reference" };
+
+      vi.setSystemTime(day0 + 2 * HOUR_MS);
+      renderer.update(series, timeline, cfg, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+      setOptionMock.mockClear();
+
+      // An hour later: carry-forward early-returns for hour aggregation, so
+      // the aligned values cannot depend on "now" — the constant key keeps
+      // the fast path skipping instead of forcing a full pass every hour.
+      vi.setSystemTime(day0 + 3 * HOUR_MS);
+      renderer.update(series, timeline, cfg, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(0);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("timeline identity change with different contents: re-renders", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const renderer = new EChartsRenderer(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const timeline = [day0, day0 + DAY_MS, day0 + 2 * DAY_MS];
+      const timelineExtended = [
+        ...timeline,
+        day0 + 3 * DAY_MS
+      ];
+      const series = buildFastPathSeries([
+        { timestamp: day0 + 10, value: 10 },
+        { timestamp: day0 + DAY_MS + 10, value: 20 }
+      ]);
+      const cfg = buildFastPathConfig();
+      const labels = { current: "Current", reference: "Reference" };
+
+      renderer.update(series, timeline, cfg, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+      setOptionMock.mockClear();
+
+      renderer.update(series, timelineExtended, cfg, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("config fingerprint excludes the embedded fullTimeline (identity-checked via the argument)", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const renderer = new EChartsRenderer(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const timeline = [day0, day0 + DAY_MS, day0 + 2 * DAY_MS];
+      const series = buildFastPathSeries([
+        { timestamp: day0 + 10, value: 10 },
+        { timestamp: day0 + DAY_MS + 10, value: 20 }
+      ]);
+      const labels = { current: "Current", reference: "Reference" };
+      // The renderer never reads `rendererConfig.fullTimeline` or
+      // `rendererConfig.previewSeries` (the drawn data comes from the
+      // identity-checked arguments), and both call sites pass the same
+      // array/object to `update()` and embed it in the config — so the
+      // fingerprint may strip both without missing a change, and must not
+      // pay for serializing them (the preview embed is a whole series).
+      const cfgA = buildFastPathConfig({ fullTimeline: [1, 2, 3] });
+      const cfgB = buildFastPathConfig({
+        fullTimeline: [9, 8, 7],
+        previewSeries: buildFastPathSeries([{ timestamp: 0, value: 0 }])
+      });
+
+      renderer.update(series, timeline, cfgA, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+      setOptionMock.mockClear();
+
+      renderer.update(series, timeline, cfgB, labels);
+      expect(setOptionMock).toHaveBeenCalledTimes(0);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+  });
 });

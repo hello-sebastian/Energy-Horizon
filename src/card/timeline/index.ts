@@ -8,6 +8,7 @@ export {
 } from "./timeline-slots";
 export {
   carryForwardCurrentCumulativeAtNow,
+  carryForwardNowSlotKey,
   findNowSlotIndexOnComparisonAxis
 } from "./now-marker";
 export { firstTailAxisLabelIndex } from "./tail-labels";

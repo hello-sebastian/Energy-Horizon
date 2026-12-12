@@ -1,3 +1,4 @@
+import { DateTime } from "luxon";
 import { findTimelineSlotContainingInstant } from "../axis/now-marker-slot";
 import type { WindowAggregation } from "../types";
 import { buildTimelineSlots } from "./timeline-slots";
@@ -54,6 +55,41 @@ export function carryForwardCurrentCumulativeAtNow(
     return;
   }
   alignedValues[idx] = last;
+}
+
+/**
+ * O(1) change-detection key for the carry-forward “now” slot, used by the
+ * renderer's `update()` fast path (issue #80). Safety property: the key must
+ * flip when — and never before — the slot containing `nowMs` changes, so the
+ * key mirrors {@link buildTimelineSlots}' anchoring: day/month slots are
+ * calendar buckets in `timeZone`; week slots step wall-clock weeks from
+ * `windowStartMs` (Luxon `plus({ weeks: 1 })` and `diff` both count wall-clock
+ * weeks across DST — pinned against the real slot builder by
+ * tests/unit/now-marker.test.ts). Hour aggregation has no carry-forward
+ * ({@link carryForwardCurrentCumulativeAtNow} early-returns) and a missing
+ * window start means carry-forward never runs — both take the constant key 0.
+ * The value is not a slot index; only its change pattern is consumed.
+ */
+export function carryForwardNowSlotKey(
+  aggregation: WindowAggregation,
+  windowStartMs: number | undefined,
+  nowMs: number,
+  timeZone: string
+): number {
+  if (aggregation === "hour" || windowStartMs == null) {
+    return 0;
+  }
+  const zone = { zone: timeZone };
+  const now = DateTime.fromMillis(nowMs, zone);
+  if (aggregation === "day") {
+    return now.startOf("day").toMillis();
+  }
+  if (aggregation === "month") {
+    return now.startOf("month").toMillis();
+  }
+  return Math.floor(
+    now.diff(DateTime.fromMillis(windowStartMs, zone), "weeks").weeks
+  );
 }
 
 /**

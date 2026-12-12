@@ -35,6 +35,7 @@ import {
 } from './axis/axis-label-format';
 import {
   carryForwardCurrentCumulativeAtNow,
+  carryForwardNowSlotKey,
   findNowSlotIndexOnComparisonAxis
 } from './timeline';
 import { semanticResolvedLineColor, trendResolvedLineColor } from './trend-visual';
@@ -341,6 +342,17 @@ export class EChartsRenderer {
   private instance: ECharts | undefined;
   private readonly resizeObserver: ResizeObserver;
   private lastHash: string | undefined;
+  /**
+   * Issue #80 fast path: the four `update()` inputs checked before any O(n)
+   * work. `lastFastTimeline`/`lastFastSeries` are identity checks (stable
+   * between loads); `lastFastCfgKey` is a value fingerprint of the config
+   * plus a resolved-theme snapshot; `lastFastNowKey` tracks the carry-forward
+   * "now" slot.
+   */
+  private lastFastSeries: ComparisonSeries | undefined;
+  private lastFastTimeline: number[] | undefined;
+  private lastFastCfgKey: string | undefined;
+  private lastFastNowKey: number | undefined;
   /** Last applied values to avoid `finished` ↔ `setOption` feedback loops. */
   private lastSyncedGridTop: number | undefined;
   private lastSyncedMinHeightTotalPx: number | undefined;
@@ -1565,6 +1577,47 @@ export class EChartsRenderer {
   ): void {
     if (!this.instance) return;
 
+    // Issue #80 fast path: in the ready state the series and timeline identities
+    // are stable between loads (only `_loadData()` rebuilds `_state`), while
+    // `rendererConfig` is rebuilt fresh on every `hass` tick and the carry-forward
+    // fill depends on the "now" slot. When all four inputs are unchanged the full
+    // recompute below would produce identical output — skip it before any
+    // alignment/stringify work. The value-hash path below stays as the fallback.
+    const nowMs = Date.now();
+    // Theme resolution is O(1) (a fixed set of CSS-variable reads) and reads
+    // *live* HA tokens, which can change without the config object changing —
+    // snapshot it into the fingerprint so a theme switch still re-renders.
+    const theme = this.resolveChartTheme(rendererConfig);
+    // The fingerprint strips `fullTimeline` (up to 5 000 timestamps embedded in
+    // the config) and `previewSeries` (the whole series object): both are
+    // identity-checked via the arguments instead. Invariant: both call sites
+    // pass the same array/object to `update()` and inside the config
+    // (`cumulative-comparison-chart.ts` ready + preview paths).
+    const cfgKey = JSON.stringify({
+      ...rendererConfig,
+      fullTimeline: undefined,
+      previewSeries: undefined,
+      theme
+    });
+    const nowKey = carryForwardNowSlotKey(
+      comparisonSeries.aggregation ?? "day",
+      rendererConfig.currentWindowStartMs,
+      nowMs,
+      rendererConfig.haTimeZone ?? "UTC"
+    );
+    if (
+      this.lastFastSeries === comparisonSeries &&
+      this.lastFastTimeline === fullTimeline &&
+      this.lastFastCfgKey === cfgKey &&
+      this.lastFastNowKey === nowKey
+    ) {
+      return;
+    }
+    this.lastFastSeries = comparisonSeries;
+    this.lastFastTimeline = fullTimeline;
+    this.lastFastCfgKey = cfgKey;
+    this.lastFastNowKey = nowKey;
+
     const t0 = fullTimeline[0] ?? 0;
     const aligns = rendererConfig.windowAlignStartsMs ?? [];
     const align0 = aligns[0] ?? t0;
@@ -1599,7 +1652,7 @@ export class EChartsRenderer {
       carryForwardCurrentCumulativeAtNow(
         currentValues,
         fullTimeline,
-        Date.now(),
+        nowMs,
         firstAlignStart,
         w0Start,
         w0End,
@@ -1617,8 +1670,6 @@ export class EChartsRenderer {
           aligns[idx + 2] ?? t0
         )
       })) ?? [];
-
-    const theme = this.resolveChartTheme(rendererConfig);
 
     const hash = JSON.stringify({
       c: currentValues,
