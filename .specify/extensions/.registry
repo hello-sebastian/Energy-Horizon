@@ -44,6 +44,22 @@
         "speckit-assess-decide"
       ],
       "installed_at": "2026-11-05T11:14:01.336192+00:00"
+    },
+    "refine": {
+      "version": "0.3.0-beta",
+      "source": "local",
+      "manifest_hash": "sha256:590cfce8cbf04e783c097b5cb93e9b6c77db3f5419b7c3a426ae7b18710e86c9",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "opencode": [
+          "speckit.refine.quick",
+          "speckit.refine.standard",
+          "speckit.refine.careful"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-12T14:02:47.194858+00:00"
     }
   }
 }

@@ -1,0 +1,33 @@
+# SpecKit Refine Extension Configuration
+# Precedence (lowest to highest):
+#   1. Built-in profile defaults
+#   2. User global config (~/.specify/refine.yml)
+#   3. Project config (.specify/refine.yml)
+#   4. Inline flags passed in $ARGUMENTS
+
+defaults:
+  profile: standard               # quick | standard | careful
+  only_plan: false                # true = stop after plan approval/summary
+  auto_approve: false             # true = skip human approval gate if IN_SCOPE and plan APPROVED
+  reviews: both                   # both | none | plan-only | implementation-only
+  max_review: 2                   # fallback max iterations for both review stages
+  max_plan_review: null           # integer >= 0 overrides max_review for plan review
+  max_implementation_review: null # integer >= 0 overrides max_review for implementation review
+  subagents: serial               # serial | parallel (serial is safer for local LLMs)
+  artifacts_retention: keep       # keep (ignored in git) | cleanup (delete workspace on finish)
+
+profiles:
+  quick:
+    reviews: implementation-only
+    max_plan_review: 0
+    max_implementation_review: 1
+
+  standard:
+    reviews: both
+    max_plan_review: 2
+    max_implementation_review: 2
+
+  careful:
+    reviews: both
+    max_plan_review: 4
+    max_implementation_review: 4
