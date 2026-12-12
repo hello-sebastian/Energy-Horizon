@@ -3,7 +3,7 @@ import {
   buildChartTimeline,
   countBucketsForWindow
 } from "../../src/card/timeline";
-import type { MergedTimeWindowConfig, ResolvedWindow } from "../../src/card/types";
+import type { ResolvedWindow } from "../../src/card/types";
 
 const day = (y: number, m: number, d: number, h = 0, min = 0, s = 0, ms = 0): Date =>
   new Date(y, m - 1, d, h, min, s, ms);
@@ -36,15 +36,8 @@ describe("buildChartTimeline — forecastPeriodBuckets vs chart axis", () => {
         aggregation: "day"
       }
     ];
-    const merged: MergedTimeWindowConfig = {
-      currentEndIsNow: false,
-      referenceFullPeriod: false,
-      aggregation: "day"
-    };
-
     const { timeline, forecastPeriodBuckets } = buildChartTimeline(
       windows,
-      merged,
       "UTC"
     );
 
@@ -72,15 +65,8 @@ describe("buildChartTimeline — forecastPeriodBuckets vs chart axis", () => {
         aggregation: "day"
       }
     ];
-    const merged: MergedTimeWindowConfig = {
-      currentEndIsNow: true,
-      referenceFullPeriod: true,
-      aggregation: "day"
-    };
-
     const { timeline, forecastPeriodBuckets } = buildChartTimeline(
       windows,
-      merged,
       "UTC"
     );
 

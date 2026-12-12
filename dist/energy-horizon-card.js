@@ -6182,23 +6182,23 @@ function cM(r, e) {
     alignStartsMs: r.map((l) => l.start.getTime())
   };
 }
-function cd(r, e, t) {
-  const n = r.map((l) => l.start.getTime());
+function cd(r, e) {
+  const t = r.map((s) => s.start.getTime());
   if (r.length === 0)
     return { timeline: [], alignStartsMs: [], forecastPeriodBuckets: 0 };
-  const i = r[0];
-  if (!i)
+  const n = r[0];
+  if (!n)
     return { timeline: [], alignStartsMs: [], forecastPeriodBuckets: 0 };
-  const a = uM(i, t);
+  const i = uM(n, e);
   if (r.length === 1)
     return { timeline: qi(
-      i.start,
-      i.end,
-      i.aggregation,
-      t
-    ), alignStartsMs: n, forecastPeriodBuckets: a };
-  const { timeline: o, alignStartsMs: s } = cM(r, t);
-  return { timeline: o, alignStartsMs: s, forecastPeriodBuckets: a };
+      n.start,
+      n.end,
+      n.aggregation,
+      e
+    ), alignStartsMs: t, forecastPeriodBuckets: i };
+  const { timeline: a, alignStartsMs: o } = cM(r, e);
+  return { timeline: a, alignStartsMs: o, forecastPeriodBuckets: i };
 }
 function fd(r, e) {
   if (r.length === 0)
@@ -30262,7 +30262,7 @@ function CS(r, e, t) {
     t,
     24,
     n.aggregation ?? "day"
-  ), a = cd(i, n, t);
+  ), a = cd(i, t);
   return { merged: n, windows: i, chartTime: a };
 }
 function DS(r, e) {
@@ -30931,7 +30931,7 @@ function bF(r, e, t) {
   }), i = ur(n.duration ?? "1y"), a = n.aggregation ?? SS(
     // "1y" always parses — the fallback is a dead path the flag requires (911/TD-6)
     Gn(i ?? ie.fromObject({ years: 1 }))
-  ), o = vl(n, e, t, 24, a), { timeline: s, alignStartsMs: l } = cd(o, n, t);
+  ), o = vl(n, e, t, 24, a), { timeline: s, alignStartsMs: l } = cd(o, t);
   if (s.length === 0)
     return {
       current: { points: [], unit: r, periodLabel: "", total: 0 },
@@ -33223,7 +33223,6 @@ const Ul = class Ul extends Oi {
         )
       ), d = cd(
         u,
-        e,
         n.timeZone
       ), h = DS(u, d), v = f[0], m = v ? Qa(
         v,

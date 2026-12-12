@@ -86,7 +86,7 @@ export function buildDemoComparisonSeries(
       durationToMillis(demoDuration ?? Duration.fromObject({ years: 1 }))
     );
   const windows = resolveTimeWindows(merged, now, timeZone, 24, aggregation);
-  const { timeline, alignStartsMs } = buildChartTimeline(windows, merged, timeZone);
+  const { timeline, alignStartsMs } = buildChartTimeline(windows, timeZone);
 
   if (timeline.length === 0) {
     return {
@@ -170,8 +170,8 @@ export function buildDemoComparisonSeries(
 }
 
 /**
- * Finds the first entity with a supported unit from `entities` (unused),
- * falling back to `entitiesFallback` (used), else `""` (FR-007, R5).
+ * Finds the first entity with a supported unit from `entities`, falling back
+ * to `entitiesFallback`, else `""` (FR-007, R5).
  */
 export function findSuitableEntity(
   hass: HomeAssistant,

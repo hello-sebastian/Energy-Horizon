@@ -764,7 +764,6 @@ export class EnergyHorizonCard extends LitElement implements LovelaceCard {
       // rendered (FR-013, US6).
       const previewTimeline = buildChartTimeline(
         previewWindowList,
-        merged,
         resolved.timeZone
       );
       const previewChartTime = chartTimeContext(previewWindowList, previewTimeline);

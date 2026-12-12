@@ -109,7 +109,7 @@ export function resolveChartBase(
     24,
     merged.aggregation ?? "day"
   );
-  const chartTime = buildChartTimeline(windows, merged, timeZone);
+  const chartTime = buildChartTimeline(windows, timeZone);
   return { merged, windows, chartTime };
 }
 

@@ -20,7 +20,6 @@ import type {
   ComparisonSeries,
   CumulativeSeries,
   LtsStatisticsResponse,
-  MergedTimeWindowConfig,
   ResolvedWindow
 } from "../../src/card/types";
 
@@ -949,10 +948,6 @@ const utcNoon = (y: number, m: number, d: number): Date =>
   new Date(Date.UTC(y, m - 1, d, 12, 0, 0, 0));
 
 describe("buildChartTimeline (006 FR-C / FR-D / FR-H)", () => {
-  const mergedMinimal = {
-    aggregation: "day"
-  } as MergedTimeWindowConfig;
-
   it("uses IANA time zone for day buckets, not implicit local drift", () => {
     const rangeStart = new Date(Date.UTC(2025, 5, 15, 6, 0, 0, 0));
     const rangeEnd = new Date(Date.UTC(2025, 5, 18, 6, 0, 0, 0));
@@ -966,8 +961,8 @@ describe("buildChartTimeline (006 FR-C / FR-D / FR-H)", () => {
         aggregation: "day"
       }
     ];
-    const utc = buildChartTimeline(windows, mergedMinimal, "UTC");
-    const warsaw = buildChartTimeline(windows, mergedMinimal, "Europe/Warsaw");
+    const utc = buildChartTimeline(windows, "UTC");
+    const warsaw = buildChartTimeline(windows, "Europe/Warsaw");
     expect(utc.timeline[0]).not.toBe(warsaw.timeline[0]);
   });
 
@@ -1033,7 +1028,6 @@ describe("buildChartTimeline (006 FR-C / FR-D / FR-H)", () => {
     ];
     const { timeline, forecastPeriodBuckets } = buildChartTimeline(
       windows,
-      mergedMinimal,
       "UTC"
     );
     expect(timeline.length).toBe(31);
@@ -1108,7 +1102,6 @@ describe("buildChartTimeline (006 FR-C / FR-D / FR-H)", () => {
     const maxSlots = Math.max(...counts);
     const { timeline, forecastPeriodBuckets } = buildChartTimeline(
       windows,
-      mergedMinimal,
       "UTC"
     );
     expect(timeline.length).toBe(maxSlots);

@@ -1,7 +1,6 @@
 import { DateTime } from "luxon";
 import type {
   ComparisonPeriod,
-  MergedTimeWindowConfig,
   ResolvedWindow,
   WindowAggregation
 } from "../types";
@@ -149,11 +148,10 @@ export function buildFullTimelineForWindows(
 
 /**
  * Single timeline policy for `N >= 2`: longest-window axis span (FR-C) + `forecastPeriodBuckets` from window 0 (FR-D).
- * `merged` is reserved for future label hints; geometry does not branch on preset name (006 FR-A / FR-F).
+ * Geometry does not branch on preset name (006 FR-A / FR-F).
  */
 export function buildChartTimeline(
   windows: ResolvedWindow[],
-  _merged: MergedTimeWindowConfig,
   timeZone: string
 ): {
   timeline: number[];
@@ -161,7 +159,6 @@ export function buildChartTimeline(
   /** Denominator for `computeForecast` — full current-window bucket count, not always `timeline.length` when windows differ in length. */
   forecastPeriodBuckets: number;
 } {
-  void _merged;
   const alignStartsMs = windows.map((w) => w.start.getTime());
   if (windows.length === 0) {
     return { timeline: [], alignStartsMs: [], forecastPeriodBuckets: 0 };
