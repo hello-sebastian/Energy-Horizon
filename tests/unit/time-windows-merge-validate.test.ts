@@ -53,6 +53,7 @@ describe("time-windows merge + validate", () => {
     expect(v.ok).toBe(false);
     if (!v.ok) {
       expect(v.errorKey).toBe("status.config_too_many_windows");
+      expect(v.errorParams).toEqual({ maxTimeWindows: 24 });
     }
   });
 

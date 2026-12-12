@@ -1,4 +1,5 @@
 {
+  "_comments": "Translator notes — this key is metadata and is never rendered by the card. Placeholder variables (e.g. {{period}}) are filled in by the card and MUST be kept verbatim; translate only the surrounding text. {{period}} — the localized name of the previewed period after step-back (e.g. May 2026); used in preview.indication. {{maxTimeWindows}} — the maximum allowed number of time windows (see MAX_WINDOWS_DEFAULT); used in status.config_too_many_windows. {{maxSeriesPoints}} — the maximum number of timeline slots per chart series (see MAX_POINTS_PER_SERIES); used in status.point_cap_exceeded. {{confidence}} — the localized confidence-level word (low / medium / high, from the forecast.confidence.* keys); used in forecast.confidence. {{deltaUnit}} — the consumption difference with unit (e.g. 5.2 kWh; — kWh when data is missing); used in text_summary.* keys. {{deltaPercent}} — the absolute percentage difference with a % sign (e.g. 12%; — when missing); used in text_summary.* keys. {{referencePeriod}} — the localized reference-period phrase composed from text_summary.period.* (e.g. the same period last year); used in the 12 text_summary.* keys (all except .period.*). {{key}} — the identifier of a missing translation key; used in error.missing_translation. Full documentation: CONTEXT.md in this directory (placeholder reference and composition rules) and specs/903-card-ui-composition/contracts/narrative-i18n.md.",
   "period.current": "Bieżący okres",
   "period.reference": "Okres referencyjny",
   "period.generic": "Okres",
@@ -9,10 +10,10 @@
   "preview.loading": "Ładowanie…",
   "status.loading": "Ładowanie danych statystyk długoterminowych...",
   "status.config_invalid_time_window": "Nieprawidłowa konfiguracja time_window. Sprawdź anchor, duration, step i count w YAML.",
-  "status.config_too_many_windows": "Zbyt wiele okien czasowych (maksimum {{max}}). Zmniejsz count w time_window.",
+  "status.config_too_many_windows": "Zbyt wiele okien czasowych (maksimum {{maxTimeWindows}}). Zmniejsz count w time_window.",
   "status.config_invalid_x_axis_format": "Nieprawidłowy x_axis_format. Użyj obsługiwanego wzorca Luxon (patrz dokumentacja).",
   "status.config_invalid_tooltip_format": "Nieprawidłowy tooltip_format. Użyj obsługiwanego wzorca Luxon (patrz dokumentacja).",
-  "status.point_cap_exceeded": "Zbyt wiele slotów osi czasu dla tego wykresu (maksimum {{max}}). Użyj grubszej agregacji lub krótszego okna.",
+  "status.point_cap_exceeded": "Zbyt wiele slotów osi czasu dla tego wykresu (maksimum {{maxSeriesPoints}}). Użyj grubszej agregacji lub krótszego okna.",
   "status.error_api": "Nie udało się pobrać danych statystyk długoterminowych.",
   "status.error_generic": "Wystąpił błąd podczas wczytywania danych.",
   "status.no_data": "Brak danych do wyświetlenia dla wybranego okresu.",

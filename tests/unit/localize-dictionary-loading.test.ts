@@ -128,4 +128,20 @@ describe("localize dictionary loading (US3)", () => {
       }
     });
   });
+
+  describe("_comments translator notes (issue #85)", () => {
+    const dictionaries: Record<string, Record<string, string>> = {
+      en: en as Record<string, string>,
+      pl: pl as Record<string, string>,
+      de: de as Record<string, string>,
+      fr: fr as Record<string, string>,
+      nl: nl as Record<string, string>
+    };
+
+    it.each(Object.keys(dictionaries))("%s defines a non-empty _comments", (language) => {
+      const comments = dictionaries[language]!._comments;
+      expect(typeof comments).toBe("string");
+      expect((comments ?? "").trim(), `${language}: empty _comments`).not.toBe("");
+    });
+  });
 });

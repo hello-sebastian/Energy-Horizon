@@ -31,6 +31,30 @@ describe("createLocalize", () => {
     expect(text).toContain("80");
   });
 
+  it("substitutes the renamed status placeholders (issue #85)", () => {
+    const localize = createLocalize("en");
+
+    const windows = localize("status.config_too_many_windows", { maxTimeWindows: 24 });
+    expect(windows).toContain("24");
+    expect(windows).not.toContain("{{");
+
+    const slots = localize("status.point_cap_exceeded", { maxSeriesPoints: 5000 });
+    expect(slots).toContain("5000");
+    expect(slots).not.toContain("{{");
+  });
+
+  it("substitutes the renamed status placeholders in Polish (issue #85)", () => {
+    const localize = createLocalize("pl");
+
+    const windows = localize("status.config_too_many_windows", { maxTimeWindows: 24 });
+    expect(windows).toContain("24");
+    expect(windows).not.toContain("{{");
+
+    const slots = localize("status.point_cap_exceeded", { maxSeriesPoints: 5000 });
+    expect(slots).toContain("5000");
+    expect(slots).not.toContain("{{");
+  });
+
   it("translates forecast confidence levels per language", () => {
     expect(createLocalize("de")("forecast.confidence.low")).toBe("niedrig");
     expect(createLocalize("de")("forecast.confidence.medium")).toBe("mittel");

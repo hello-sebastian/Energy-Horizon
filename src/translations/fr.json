@@ -1,4 +1,5 @@
 {
+  "_comments": "Translator notes — this key is metadata and is never rendered by the card. Placeholder variables (e.g. {{period}}) are filled in by the card and MUST be kept verbatim; translate only the surrounding text. {{period}} — the localized name of the previewed period after step-back (e.g. May 2026); used in preview.indication. {{maxTimeWindows}} — the maximum allowed number of time windows (see MAX_WINDOWS_DEFAULT); used in status.config_too_many_windows. {{maxSeriesPoints}} — the maximum number of timeline slots per chart series (see MAX_POINTS_PER_SERIES); used in status.point_cap_exceeded. {{confidence}} — the localized confidence-level word (low / medium / high, from the forecast.confidence.* keys); used in forecast.confidence. {{deltaUnit}} — the consumption difference with unit (e.g. 5.2 kWh; — kWh when data is missing); used in text_summary.* keys. {{deltaPercent}} — the absolute percentage difference with a % sign (e.g. 12%; — when missing); used in text_summary.* keys. {{referencePeriod}} — the localized reference-period phrase composed from text_summary.period.* (e.g. the same period last year); used in the 12 text_summary.* keys (all except .period.*). {{key}} — the identifier of a missing translation key; used in error.missing_translation. Full documentation: CONTEXT.md in this directory (placeholder reference and composition rules) and specs/903-card-ui-composition/contracts/narrative-i18n.md.",
   "period.current": "Période actuelle",
   "period.reference": "Période de référence",
   "period.generic": "Période",
@@ -9,10 +10,10 @@
   "preview.loading": "Chargement…",
   "status.loading": "Chargement des données statistiques à long terme...",
   "status.config_invalid_time_window": "Configuration time_window invalide. Vérifiez anchor, duration, step et count dans le YAML.",
-  "status.config_too_many_windows": "Trop de fenêtres temporelles (maximum {{max}}). Réduisez count dans time_window.",
+  "status.config_too_many_windows": "Trop de fenêtres temporelles (maximum {{maxTimeWindows}}). Réduisez count dans time_window.",
   "status.config_invalid_x_axis_format": "x_axis_format invalide. Utilisez une chaîne de format Luxon valide (voir documentation).",
   "status.config_invalid_tooltip_format": "tooltip_format invalide. Utilisez une chaîne de format Luxon valide (voir documentation).",
-  "status.point_cap_exceeded": "Trop de points pour ce graphique (maximum {{max}}). Utilisez une agrégation plus grossière ou une période plus courte.",
+  "status.point_cap_exceeded": "Trop de points pour ce graphique (maximum {{maxSeriesPoints}}). Utilisez une agrégation plus grossière ou une période plus courte.",
   "status.error_api": "Échec de récupération des données statistiques à long terme.",
   "status.error_generic": "Une erreur est survenue lors du chargement des données.",
   "status.no_data": "Aucune donnée à afficher pour la période sélectionnée.",

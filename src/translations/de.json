@@ -1,4 +1,5 @@
 {
+  "_comments": "Translator notes — this key is metadata and is never rendered by the card. Placeholder variables (e.g. {{period}}) are filled in by the card and MUST be kept verbatim; translate only the surrounding text. {{period}} — the localized name of the previewed period after step-back (e.g. May 2026); used in preview.indication. {{maxTimeWindows}} — the maximum allowed number of time windows (see MAX_WINDOWS_DEFAULT); used in status.config_too_many_windows. {{maxSeriesPoints}} — the maximum number of timeline slots per chart series (see MAX_POINTS_PER_SERIES); used in status.point_cap_exceeded. {{confidence}} — the localized confidence-level word (low / medium / high, from the forecast.confidence.* keys); used in forecast.confidence. {{deltaUnit}} — the consumption difference with unit (e.g. 5.2 kWh; — kWh when data is missing); used in text_summary.* keys. {{deltaPercent}} — the absolute percentage difference with a % sign (e.g. 12%; — when missing); used in text_summary.* keys. {{referencePeriod}} — the localized reference-period phrase composed from text_summary.period.* (e.g. the same period last year); used in the 12 text_summary.* keys (all except .period.*). {{key}} — the identifier of a missing translation key; used in error.missing_translation. Full documentation: CONTEXT.md in this directory (placeholder reference and composition rules) and specs/903-card-ui-composition/contracts/narrative-i18n.md.",
   "period.current": "Aktueller Zeitraum",
   "period.reference": "Referenzzeitraum",
   "period.generic": "Zeitraum",
@@ -9,10 +10,10 @@
   "preview.loading": "Wird geladen…",
   "status.loading": "Lade Langzeitstatistiken…",
   "status.config_invalid_time_window": "Ungültige time_window-Konfiguration. Prüfen Sie anchor, duration, step und count in YAML.",
-  "status.config_too_many_windows": "Zu viele Zeitfenster (Maximum {{max}}). Verringern Sie count in time_window.",
+  "status.config_too_many_windows": "Zu viele Zeitfenster (Maximum {{maxTimeWindows}}). Verringern Sie count in time_window.",
   "status.config_invalid_x_axis_format": "Ungültiges x_axis_format. Verwenden Sie eine unterstützte Luxon-Formatzeichenkette (siehe Dokumentation).",
   "status.config_invalid_tooltip_format": "Ungültiges tooltip_format. Verwenden Sie eine unterstützte Luxon-Formatzeichenkette (siehe Dokumentation).",
-  "status.point_cap_exceeded": "Zu viele Zeitachsen-Slots für dieses Diagramm (Maximum {{max}}). Wählen Sie eine gröbere Aggregation oder ein kürzeres Fenster.",
+  "status.point_cap_exceeded": "Zu viele Zeitachsen-Slots für dieses Diagramm (Maximum {{maxSeriesPoints}}). Wählen Sie eine gröbere Aggregation oder ein kürzeres Fenster.",
   "status.error_api": "Langzeitstatistiken konnten nicht geladen werden.",
   "status.error_generic": "Beim Laden der Daten ist ein Fehler aufgetreten.",
   "status.no_data": "Für den gewählten Zeitraum sind keine Daten vorhanden.",

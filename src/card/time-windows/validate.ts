@@ -26,7 +26,7 @@ export function validateMergedTimeWindowConfig(
     return {
       ok: false,
       errorKey: "status.config_too_many_windows",
-      errorParams: { max: maxWindows }
+      errorParams: { maxTimeWindows: maxWindows }
     };
   }
 
@@ -75,7 +75,7 @@ export function assertMergedTimeWindowConfig(
   if (result.ok) return;
 
   if (result.errorKey === "status.config_too_many_windows") {
-    const max = result.errorParams?.max ?? 24;
+    const max = result.errorParams?.maxTimeWindows ?? 24;
     throw new Error(
       `Energy Horizon: too many time windows (maximum ${String(max)}).`
     );

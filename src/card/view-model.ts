@@ -49,7 +49,7 @@ export type CardViewModel =
       status: "error";
       /** Localized message key (or plain message) shown in the error alert. */
       messageKey: string;
-      /** Variables for the `messageKey` translation (e.g. `max` for too-many-windows). */
+      /** Variables for the `messageKey` translation (e.g. `maxTimeWindows` for too-many-windows). */
       errorParams?: Record<string, string | number>;
     }
   | { status: "no-data" }

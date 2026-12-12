@@ -374,7 +374,7 @@ const C = {
   status: "error",
   keys: ["errorMessage", "errorParams", "status"],
   errorMessage: "status.point_cap_exceeded",
-  errorParams: { max: 5000 },
+  errorParams: { maxSeriesPoints: 5000 },
   resolvedWindows: []
 };
 

@@ -380,12 +380,12 @@ describe("buildCardViewModel (911/TD-9, FR-903-AA)", () => {
     const state: CardState = {
       status: "error",
       errorMessage: "status.error_api",
-      errorParams: { max: 3 }
+      errorParams: { maxTimeWindows: 3 }
     };
     expect(buildCardViewModel(state, config, hass, localize)).toEqual({
       status: "error",
       messageKey: "status.error_api",
-      errorParams: { max: 3 }
+      errorParams: { maxTimeWindows: 3 }
     });
   });
 

@@ -629,7 +629,7 @@ export class EnergyHorizonCard extends LitElement implements LovelaceCard {
       this._state = {
         status: "error",
         errorMessage: "status.point_cap_exceeded",
-        errorParams: { max: MAX_POINTS_PER_SERIES }
+        errorParams: { maxSeriesPoints: MAX_POINTS_PER_SERIES }
       };
       return true;
     }
