@@ -353,20 +353,23 @@ describe("editor sections (T018, US4)", () => {
     expect(general.querySelectorAll(".field").length).toBe(8);
   });
 
-  it("renders the Custom settings subsection header only for the custom preset", async () => {
+  it("renders the Forecast subsection header for every preset, and Custom settings only for the custom preset", async () => {
     const el = mountEditor(MINIMAL);
     await el.updateComplete;
 
-    // Standard preset: no custom time_window fields, so no subsection header.
+    // Standard preset: no custom time_window fields, but the always-visible
+    // forecast_gap_handling renders under the Forecast subsection header.
     const timeBody = el.shadowRoot!.querySelector<HTMLElement>(
       '[data-section="time"] .section-body'
     )!;
-    expect(
-      timeBody.querySelector(".subsection-header"),
-      "no subsection header for the standard preset"
-    ).toBeNull();
+    const standardHeaders = [
+      ...timeBody.querySelectorAll<HTMLElement>(".subsection-header")
+    ];
+    expect(standardHeaders).toHaveLength(1);
+    expect(standardHeaders[0]!.textContent).toBe("Forecast");
 
-    // Custom preset: the time_window.* fields appear under a subsection header.
+    // Custom preset: the time_window.* fields appear under the Custom settings
+    // header; the Forecast header follows them.
     el.setConfig({
       type: "custom:energy-horizon-card",
       entity: "sensor.energy",
@@ -378,16 +381,19 @@ describe("editor sections (T018, US4)", () => {
       '[data-section="time"] .section-body'
     )!;
     const headers = [...liveTimeBody.querySelectorAll<HTMLElement>(".subsection-header")];
-    expect(headers).toHaveLength(1);
+    expect(headers).toHaveLength(2);
     expect(headers[0]!.textContent).toBe("Custom settings");
-    // comparison_preset stays visible; the custom fields follow the header.
+    expect(headers[1]!.textContent).toBe("Forecast");
+    // comparison_preset stays visible; the custom fields follow the first
+    // header, forecast_gap_handling follows the Forecast header.
     expect(fieldKeys(el, "time")).toEqual([
       "comparison_preset",
       "time_window.anchor",
       "time_window.duration",
       "time_window.step",
       "time_window.count",
-      "time_window.offset"
+      "time_window.offset",
+      "forecast_gap_handling"
     ]);
   });
 

@@ -15,7 +15,7 @@ import {
 import type { CardConfig } from "../../src/card/types";
 
 /**
- * The FR-908-D YAML surface (35 user-configurable parameters). The registry
+ * The FR-908-D YAML surface (36 user-configurable parameters). The registry
  * additionally carries one UX-only dummy (`show_chart`) that has no config
  * representation and is excluded from this surface.
  */
@@ -36,6 +36,7 @@ const FR_908_D_KEYS = [
   "time_window.step",
   "time_window.count",
   "time_window.offset",
+  "forecast_gap_handling",
   // S3 panels
   "show_comparison_summary",
   "show_forecast_total_panel",
@@ -82,7 +83,8 @@ const SECTION_MEMBERSHIP: Record<SectionId, string[]> = {
     "time_window.duration",
     "time_window.step",
     "time_window.count",
-    "time_window.offset"
+    "time_window.offset",
+    "forecast_gap_handling"
   ],
   panels: [
     "show_comparison_summary",
@@ -142,7 +144,7 @@ describe("editor field registry (SC-908-1, FR-908-D/F/B)", () => {
     expect(dummy.control.kind).toBe("boolean");
   });
 
-  it("exactly the ten documented fields declare a helperKey (FR-908-AB)", () => {
+  it("exactly the eleven documented fields declare a helperKey (FR-908-AB)", () => {
     const expected = [
       "neutral_threshold",
       "aggregation",
@@ -151,6 +153,7 @@ describe("editor field registry (SC-908-1, FR-908-D/F/B)", () => {
       "time_window.step",
       "time_window.count",
       "time_window.offset",
+      "forecast_gap_handling",
       "precision",
       "x_axis_format",
       "tooltip_format"

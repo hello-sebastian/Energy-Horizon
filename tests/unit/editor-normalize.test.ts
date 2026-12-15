@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   normalizeForLoad,
   normalizeForSave
@@ -244,5 +244,72 @@ describe("normalizeForSave (research R8, FR-908-I/V)", () => {
     const snapshot = JSON.parse(JSON.stringify(input));
     normalizeForSave(input);
     expect(input).toEqual(snapshot);
+  });
+});
+
+describe("forecast_gap_handling normalization (issue #87, brief §4.6)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** Reads the knob off a normalized config (the key lands on CardConfig in T-014). */
+  function knobOf(config: CardConfig): string | undefined {
+    return (config as CardConfig & { forecast_gap_handling?: unknown })
+      .forecast_gap_handling as string | undefined;
+  }
+
+  it("keeps valid values through load", () => {
+    expect(
+      knobOf(
+        normalizeForLoad({
+          type: "x",
+          entity: "e",
+          comparison_preset: "year_over_year",
+          forecast_gap_handling: "zero"
+        } as unknown as CardConfigInput)
+      )
+    ).toBe("zero");
+
+    expect(
+      knobOf(
+        normalizeForLoad({
+          type: "x",
+          entity: "e",
+          comparison_preset: "year_over_year",
+          forecast_gap_handling: "ignore"
+        } as unknown as CardConfigInput)
+      )
+    ).toBe("ignore");
+  });
+
+  it("invalid value → warn → \"zero\" (enum-ish pattern, :260-266)", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const out = normalizeForLoad({
+      type: "x",
+      entity: "e",
+      comparison_preset: "year_over_year",
+      debug: true,
+      forecast_gap_handling: "bogus"
+    } as unknown as CardConfigInput);
+    expect(knobOf(out)).toBe("zero");
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it("round-trips through load → save", () => {
+    const valid = normalizeForLoad({
+      type: "x",
+      entity: "e",
+      comparison_preset: "year_over_year",
+      forecast_gap_handling: "ignore"
+    } as unknown as CardConfigInput);
+    expect(knobOf(normalizeForSave(valid))).toBe("ignore");
+
+    const invalid = normalizeForLoad({
+      type: "x",
+      entity: "e",
+      comparison_preset: "year_over_year",
+      forecast_gap_handling: "bogus"
+    } as unknown as CardConfigInput);
+    expect(knobOf(normalizeForSave(invalid))).toBe("zero");
   });
 });

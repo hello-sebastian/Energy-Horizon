@@ -22,6 +22,31 @@ import {
  */
 
 /**
+ * Parses the raw `forecast_gap_handling` YAML value (issue #87, FR-901-C/D).
+ *
+ * Valid: `"zero"` (default — gap-filled buckets count toward the forecast) or
+ * `"ignore"` (pre-#87 math over real points only). Anything else resolves to
+ * the default `"zero"`; an invalid non-empty value warns under `debug` (same
+ * enum-ish pattern as `parseInterpretationMode`).
+ */
+export function parseForecastGapHandling(
+  raw: unknown,
+  opts?: { debug?: boolean; log?: (message: string) => void }
+): "zero" | "ignore" {
+  if (raw === "zero" || raw === "ignore") {
+    return raw;
+  }
+  if (opts?.debug && raw != null && String(raw).trim() !== "") {
+    opts.log?.(
+      `[Energy Horizon] Unrecognized forecast_gap_handling ${JSON.stringify(
+        raw
+      )} — using zero.`
+    );
+  }
+  return "zero";
+}
+
+/**
  * Normalizes a raw incoming config for display in the editor.
  *
  * - `comparison_preset` is pre-filled from `comparison_mode` when empty.
@@ -30,6 +55,8 @@ import {
  *   values (same behavior as the card `setConfig`). `neutral_threshold`
  *   resolves from the canonical key, falling back to the deprecated
  *   `neutral_interpretation` alias.
+ * - `forecast_gap_handling` resolves to `"zero"` / `"ignore"` (issue #87,
+ *   FR-901-C/D); invalid → warn (debug) → `"zero"`.
  *
  * The deprecated `comparison_mode`, legacy `forecast`, and deprecated
  * `neutral_interpretation` keys are preserved in the returned object (the
@@ -54,13 +81,23 @@ export function normalizeForLoad(config: CardConfigInput): CardConfig {
     }
   });
   const neutral_threshold = parseNeutralThresholdT(config);
+  const forecast_gap_handling = parseForecastGapHandling(
+    config.forecast_gap_handling,
+    {
+      debug: Boolean(config.debug),
+      log: (message) => {
+        console.warn(message);
+      }
+    }
+  );
 
   return {
     ...config,
     comparison_preset,
     show_forecast,
     interpretation,
-    neutral_threshold
+    neutral_threshold,
+    forecast_gap_handling
   } as CardConfig;
 }
 

@@ -202,6 +202,11 @@ const ANCHOR_OPTIONS: { value: string; labelKey: string }[] = [
   { value: "now", labelKey: "editor.anchor.now" }
 ];
 
+const FORECAST_GAP_OPTIONS: { value: string; labelKey: string }[] = [
+  { value: "zero", labelKey: "editor.forecast_gap_handling.zero" },
+  { value: "ignore", labelKey: "editor.forecast_gap_handling.ignore" }
+];
+
 /**
  * Language picker options: an "Auto (HA profile)" sentinel option (maps to an
  * omitted `language` key — same pattern as `aggregation`) plus one option per
@@ -352,6 +357,15 @@ export const FIELD_REGISTRY: FieldRegistry = [
     helperKey: "editor.time_window.offset_helper",
     visibleWhen: IS_CUSTOM,
     subsection: "editor.subsection.custom_settings"
+  },
+  {
+    key: "forecast_gap_handling",
+    section: "time",
+    control: { kind: "select", options: FORECAST_GAP_OPTIONS },
+    labelKey: "editor.forecast_gap_handling",
+    helperKey: "editor.forecast_gap_handling_helper",
+    default: "zero",
+    subsection: "editor.subsection.forecast"
   },
 
   // S3 — Panels
