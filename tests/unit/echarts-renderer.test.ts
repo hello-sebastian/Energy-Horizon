@@ -1053,6 +1053,27 @@ describe('EChartsRenderer', () => {
         })
       ).toBe(0);
     });
+
+    it("resolves the same slot under the fill-backed split when axisValue is absent", () => {
+      // Split shape (refine filled-bucket-null-styling, impl-review warning
+      // `name-scan-split-keepgreen-missing`): at a fill-backed slot the
+      // current NAME has TWO series — A (solid, null data there) and the
+      // same-name carrier B (the carried value). Hand-derived: with no
+      // axisValue, the name scan (`xFromSeries`) hits A first — its null
+      // item fails `Array.isArray(cand)` and is skipped; B's `[3, 30]`
+      // yields x = 3, the same slot the pre-split single series resolved.
+      const items = [
+        { dataIndex: 3, seriesName: "Current", data: null },
+        { dataIndex: 3, seriesName: "Current", data: [3, 30] },
+        { dataIndex: 3, seriesName: "Reference", data: [3, 25] }
+      ];
+      expect(
+        resolveTimelineSlotIndexFromAxisParams(items, 10, {
+          currentName: "Current",
+          referenceName: "Reference"
+        })
+      ).toBe(3);
+    });
   });
 
   describe('T026: null-gap dashed series no fill', () => {
@@ -1140,7 +1161,14 @@ describe('EChartsRenderer', () => {
       const solidCurrent = series.find((s) => s?.name === "Current");
       expect(solidCurrent).toBeDefined();
 
-      const dashed = series.find((s) => s?.lineStyle?.type === "dashed");
+      // Re-pin (refine filled-bucket-null-styling): the positional dashed
+      // lookup becomes ambiguous when a dashed fill-carrier (connect_nulls ON)
+      // coexists with the real-null overlay — the carrier is pushed between
+      // the solid series and the overlay. The overlay's name is the stable
+      // identity; the split convention is A = first "Current", B = the carrier,
+      // overlay = "Current (dashed)". This fixture has no fill-backed slots,
+      // so the name-based lookup finds the same series as before.
+      const dashed = series.find((s) => s?.name === "Current (dashed)");
       expect(dashed).toBeDefined();
 
       // Solid series keeps null in the gap.
@@ -1395,7 +1423,13 @@ describe('EChartsRenderer', () => {
       const solidCurrent = series.find((s) => s?.name === "Current");
       expect(solidCurrent).toBeDefined();
 
-      const dashed = series.find((s) => s?.lineStyle?.type === "dashed");
+      // Re-pin (refine filled-bucket-null-styling): name-based lookup — the
+      // positional dashed lookup becomes ambiguous when a fill-carrier
+      // coexists with the overlay (see the ON-mode test above). Under OFF the
+      // carrier's line carries no `type` key (opacity 0, default solid), so
+      // the name-based lookup still finds nothing — the keep-green intent is
+      // preserved either way.
+      const dashed = series.find((s) => s?.name === "Current (dashed)");
       expect(dashed).toBeUndefined();
 
       // Solid series still keeps null in the gap.
@@ -3310,6 +3344,646 @@ describe('EChartsRenderer', () => {
 
       renderer.update(series, timeline, cfgB, labels);
       expect(setOptionMock).toHaveBeenCalledTimes(0);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+  });
+
+  describe("Filled-bucket carrier split (refine: filled-bucket-null-styling)", () => {
+    const DAY_MS = 86400000;
+
+    function buildBaseConfig(
+      overrides: Partial<ChartRendererConfig> = {}
+    ): ChartRendererConfig {
+      return {
+        primaryColor: "#00ADEF",
+        fillCurrent: true,
+        fillReference: false,
+        fillCurrentOpacity: 40,
+        fillReferenceOpacity: 40,
+        fillCurrentGradient: false,
+        fillReferenceGradient: false,
+        connectNulls: true,
+        comparisonMode: "year_over_year",
+        language: "en-US",
+        numberLocale: "en-US",
+        precision: 1,
+        forecastLabel: "Forecast",
+        showForecast: false,
+        showLegend: false,
+        unit: "kWh",
+        periodLabel: "",
+        ...overrides
+      };
+    }
+
+    function captureOption() {
+      expect(setOptionMock).toHaveBeenCalled();
+      const [option] = setOptionMock.mock.calls[0] as any[];
+      return option as any;
+    }
+
+    type TestSeries = {
+      name?: string;
+      data?: Array<[number, number] | null>;
+      lineStyle?: { type?: string; color?: string; width?: number; opacity?: number };
+      areaStyle?: { opacity?: number };
+      connectNulls?: boolean;
+      showSymbol?: boolean;
+      silent?: boolean;
+      tooltip?: { show?: boolean };
+      markLine?: {
+        silent?: boolean;
+        symbol?: string[];
+        label?: { show?: boolean };
+        data?: Array<
+          | { xAxis?: number }
+          | Array<{ coord?: number[]; lineStyle?: { type?: string; width?: number; color?: string } }>
+        >;
+      };
+      markPoint?: { data?: Array<{ coord?: number[] }> };
+    };
+
+    /** The current-name family: A (solid, first) and, under the split, B (carrier, second). */
+    function currentFamily(option: any): TestSeries[] {
+      return ((option.series ?? []) as TestSeries[]).filter(
+        (s) => s?.name === "Current"
+      );
+    }
+
+    /**
+     * Data-layer fill source: real points at slots 0/1/4, `filled: true`
+     * carry-forward points at slots 2/3 (gap-fill.ts shape: held cumulative,
+     * rawValue 0). No carry-forward config → the renderer NOW carry cannot
+     * engage; the real clock (Dec 2026) is outside the 2026-01 timeline →
+     * no today markers. Isolates the data-layer provenance.
+     */
+    function buildDataLayerFillSeries(day0: number): ComparisonSeries {
+      return {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS + 10, value: 20 },
+            { timestamp: day0 + 2 * DAY_MS, value: 20, rawValue: 0, filled: true },
+            { timestamp: day0 + 3 * DAY_MS, value: 20, rawValue: 0, filled: true },
+            { timestamp: day0 + 4 * DAY_MS + 10, value: 40 }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 40
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+    }
+
+    /**
+     * Renderer-carry-forward-only source: NO `filled` points; the today slot
+     * (3) is empty after alignment and `carryForwardCurrentCumulativeAtNow`
+     * fills it from slot 2 (now-marker.ts:41–55 precondition: slot empty +
+     * preceding non-null; no cumulative-comparison condition). Fake timers
+     * place "now" inside slot 3; the open-today shape = isolated single-slot
+     * fill run.
+     */
+    function buildRendererCarrySeries(day0: number): ComparisonSeries {
+      return {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS + 10, value: 20 },
+            { timestamp: day0 + 2 * DAY_MS + 10, value: 30 }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 30
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+    }
+
+    function buildCarryConfig(day0: number): ChartRendererConfig {
+      return buildBaseConfig({
+        currentWindowStartMs: day0,
+        currentWindowEndMs: day0 + 5 * DAY_MS,
+        windowAlignStartsMs: [day0, day0]
+      });
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("RED: data-layer filled slots → null in the solid series, [i, carried] in the carrier", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildDataLayerFillSeries(day0),
+        fullTimeline,
+        buildBaseConfig(),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureOption();
+      const family = currentFamily(option);
+      expect(family).toHaveLength(2);
+      const solid = family[0]!;
+      const carrier = family[1]!;
+
+      // A (solid): null at the fill-backed slots, real points unchanged.
+      expect(solid.data).toEqual([
+        [0, 10],
+        [1, 20],
+        null,
+        null,
+        [4, 40]
+      ]);
+      // B (carrier): the carried values at the fill-backed slots only.
+      expect(carrier.data).toEqual([
+        null,
+        null,
+        [2, 20],
+        [3, 20],
+        null
+      ]);
+
+      // Carrier styling matrix — connect_nulls ON: dashed line, no fill.
+      expect(carrier.lineStyle?.type).toBe("dashed");
+      expect(carrier.areaStyle?.opacity).toBe(0);
+      // Tooltip-row contract: NOT silent, no tooltip exclusion (the carrier
+      // must contribute the tooltip row; probe-verified facts (f)/(g)).
+      expect(carrier.silent).toBeUndefined();
+      expect(carrier.tooltip?.show).not.toBe(false);
+      // Disjoint fill runs never bridge across real data.
+      expect(carrier.connectNulls).toBe(false);
+      expect(carrier.showSymbol).toBe(false);
+      // Multi-slot run (2): the carrier draws its own segment — NO bridge.
+      expect(carrier.markLine).toBeUndefined();
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: carrier styling under connect_nulls OFF — invisible line, no fill, no bridge", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildDataLayerFillSeries(day0),
+        fullTimeline,
+        buildBaseConfig({ connectNulls: false }),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureOption();
+      const family = currentFamily(option);
+      expect(family).toHaveLength(2);
+      const carrier = family[1]!;
+
+      // OFF matrix: line invisible (opacity 0), NO type key (default solid —
+      // the dashed-series lookup must find nothing under OFF), fill 0.
+      expect(carrier.lineStyle?.opacity).toBe(0);
+      expect(carrier.lineStyle?.type).toBeUndefined();
+      expect(carrier.areaStyle?.opacity).toBe(0);
+      // The carrier still exists: the tooltip keeps the carried value in
+      // BOTH modes (owner-confirmed matrix).
+      expect(carrier.data?.[2]).toEqual([2, 20]);
+      expect(carrier.markLine).toBeUndefined();
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("KEEP-GREEN: no carrier when no fill-backed non-null slot exists (series array identical to today)", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 3 }, (_, i) => day0 + i * DAY_MS);
+      const series: ComparisonSeries = {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS + 10, value: 20 },
+            { timestamp: day0 + 2 * DAY_MS + 10, value: 30 }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 30
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        series,
+        fullTimeline,
+        buildBaseConfig(),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureOption();
+      const family = currentFamily(option);
+      expect(family).toHaveLength(1);
+      expect(family[0]!.data).toEqual([
+        [0, 10],
+        [1, 20],
+        [2, 30]
+      ]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: renderer-carry-forward-only source → split engages at the carried today slot", () => {
+      vi.useFakeTimers();
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      vi.setSystemTime(day0 + 3 * DAY_MS + 3600000); // now in slot 3
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildRendererCarrySeries(day0),
+        fullTimeline,
+        buildCarryConfig(day0),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureOption();
+      const family = currentFamily(option);
+      expect(family).toHaveLength(2);
+      const solid = family[0]!;
+      const carrier = family[1]!;
+
+      // The carry-forward today slot (3) is fill-backed: null in A, carried
+      // value in B. Slot 4 (empty, never filled) is a no-op in both.
+      expect(solid.data?.[3]).toBeNull();
+      expect(carrier.data).toEqual([null, null, null, [3, 30], null]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: bridge — isolated single-slot fill run under ON draws one dashed markLine segment from the anchor", () => {
+      vi.useFakeTimers();
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      vi.setSystemTime(day0 + 3 * DAY_MS + 3600000); // now in slot 3
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildRendererCarrySeries(day0),
+        fullTimeline,
+        buildCarryConfig(day0),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureOption();
+      const carrier = currentFamily(option)[1]!;
+
+      // The #87 delta-segment pattern on B: silent, no symbols, no label,
+      // one two-coord segment anchor→fill slot, dashed at the carrier's
+      // own width (1.5 — not the #87 delta's width-3 stroke).
+      expect(carrier.markLine).toBeDefined();
+      expect(carrier.markLine?.silent).toBe(true);
+      expect(carrier.markLine?.symbol).toEqual(["none", "none"]);
+      expect(carrier.markLine?.label?.show).toBe(false);
+      const segments = carrier.markLine?.data ?? [];
+      expect(segments).toHaveLength(1);
+      const segment = segments[0] as Array<{
+        coord?: number[];
+        lineStyle?: { type?: string; width?: number };
+      }>;
+      expect(segment).toHaveLength(2);
+      // Anchor = last preceding non-null slot (2, value 30) → fill slot 3.
+      expect(segment[0]!.coord).toEqual([2, 30]);
+      expect(segment[1]!.coord).toEqual([3, 30]);
+      expect(segment[0]!.lineStyle?.type).toBe("dashed");
+      expect(segment[0]!.lineStyle?.width).toBe(1.5);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: two disjoint single-slot fill runs under ON bridge independently (never across real data)", () => {
+      // Impl-review warning `disjoint-fill-runs-keepgreen-missing`: the §4
+      // KEEP-GREEN claim "two disjoint fill runs separated by real data are
+      // never bridged [into one]" needs a fixture that HAS two isolated
+      // runs. Hand-derived: real points at slots 0/2/4 (10/20/30), filled
+      // points at slots 1/3 carrying 10/20 → each isolated run bridges from
+      // its own last preceding non-null anchor: [[0,10]→[1,10]] and
+      // [[2,20]→[3,20]] — two segments; run 2 anchors at the REAL slot 2,
+      // never back across it to slot 0.
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        {
+          current: {
+            points: [
+              { timestamp: day0 + 10, value: 10 },
+              { timestamp: day0 + DAY_MS, value: 10, rawValue: 0, filled: true },
+              { timestamp: day0 + 2 * DAY_MS + 10, value: 20 },
+              { timestamp: day0 + 3 * DAY_MS, value: 20, rawValue: 0, filled: true },
+              { timestamp: day0 + 4 * DAY_MS + 10, value: 30 }
+            ],
+            unit: "kWh",
+            periodLabel: "Cur",
+            total: 30
+          },
+          reference: undefined,
+          aggregation: "day",
+          time_zone: "UTC"
+        },
+        fullTimeline,
+        buildBaseConfig(),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureOption();
+      const family = currentFamily(option);
+      expect(family).toHaveLength(2);
+      const carrier = family[1]!;
+
+      // A nulls both fill slots; B carries both held values.
+      expect(family[0]!.data).toEqual([
+        [0, 10],
+        null,
+        [2, 20],
+        null,
+        [4, 30]
+      ]);
+      expect(carrier.data).toEqual([
+        null,
+        [1, 10],
+        null,
+        [3, 20],
+        null
+      ]);
+
+      // Exactly TWO bridge segments — one per isolated run, each anchored
+      // at its own last preceding non-null slot.
+      const segments = carrier.markLine?.data ?? [];
+      expect(segments).toHaveLength(2);
+      const coords = segments.map((seg) =>
+        (seg as Array<{ coord?: number[] }>).map((c) => c.coord)
+      );
+      expect(coords).toEqual([
+        [
+          [0, 10],
+          [1, 10]
+        ],
+        [
+          [2, 20],
+          [3, 20]
+        ]
+      ]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: no bridge under connect_nulls OFF even for a single-slot run (gap per matrix)", () => {
+      vi.useFakeTimers();
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      vi.setSystemTime(day0 + 3 * DAY_MS + 3600000);
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildRendererCarrySeries(day0),
+        fullTimeline,
+        buildBaseConfig({
+          connectNulls: false,
+          currentWindowStartMs: day0,
+          currentWindowEndMs: day0 + 5 * DAY_MS,
+          windowAlignStartsMs: [day0, day0]
+        }),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureOption();
+      const family = currentFamily(option);
+      expect(family).toHaveLength(2);
+      // OFF: the carrier exists (tooltip row) but draws NOTHING — no bridge,
+      // invisible line (gap per the owner-confirmed matrix).
+      expect(family[1]!.markLine).toBeUndefined();
+      expect(family[1]!.lineStyle?.opacity).toBe(0);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: value-preserving real→filled provenance flip re-renders (hash provenance key)", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 3 }, (_, i) => day0 + i * DAY_MS);
+      const cfg = buildBaseConfig();
+      const labels = { current: "Current", reference: "Reference" };
+      const renderer = new EChartsRenderer(container);
+
+      // Load 1: slot 2 carries a REAL point (value 30).
+      const realSeries: ComparisonSeries = {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS + 10, value: 20 },
+            { timestamp: day0 + 2 * DAY_MS + 10, value: 30 }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 30
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+      renderer.update(realSeries, fullTimeline, cfg, labels);
+      setOptionMock.mockClear();
+
+      // Load 2: SAME aligned values ([10, 20, 30]) but slot 2 is now a
+      // `filled: true` point. Without a provenance key in the value hash the
+      // second update is indistinguishable from load 1 and the split would
+      // never engage.
+      const filledSeries: ComparisonSeries = {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS + 10, value: 20 },
+            { timestamp: day0 + 2 * DAY_MS, value: 30, rawValue: 0, filled: true }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 30
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+      renderer.update(filledSeries, fullTimeline, cfg, labels);
+
+      // The provenance flip MUST re-render …
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+      // … and the re-rendered option carries the split.
+      const [option] = setOptionMock.mock.calls[0] as any[];
+      const family = currentFamily(option);
+      expect(family).toHaveLength(2);
+      expect(family[0]!.data?.[2]).toBeNull();
+      expect(family[1]!.data?.[2]).toEqual([2, 30]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: preview branch — same split + bridge under ON, no bridge under OFF", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 3 }, (_, i) => day0 + i * DAY_MS);
+      const previewSeries: ComparisonSeries = {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS, value: 20, rawValue: 0, filled: true },
+            { timestamp: day0 + 2 * DAY_MS + 10, value: 30 }
+          ],
+          unit: "kWh",
+          periodLabel: "",
+          total: 30
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+      const renderer = new EChartsRenderer(container);
+
+      // ON: split + preview bridge (isolated run [1], anchor slot 0).
+      renderer.update(
+        previewSeries,
+        fullTimeline,
+        buildBaseConfig({ previewMode: true }),
+        { current: "Current", reference: "Reference" }
+      );
+      let option = captureOption();
+      let family = currentFamily(option);
+      expect(family).toHaveLength(2);
+      expect(family[0]!.data?.[1]).toBeNull();
+      expect(family[1]!.data?.[1]).toEqual([1, 20]);
+      // Carrier keeps the preview tone (same color as the solid preview series).
+      expect(family[1]!.lineStyle?.color).toBe(family[0]!.lineStyle?.color);
+      expect(family[1]!.markLine).toBeDefined();
+      const previewSegments = family[1]!.markLine?.data ?? [];
+      expect(previewSegments).toHaveLength(1);
+      const previewSegment = previewSegments[0] as Array<{
+        coord?: number[];
+        lineStyle?: { color?: string };
+      }>;
+      expect(previewSegment[0]!.coord).toEqual([0, 10]);
+      expect(previewSegment[1]!.coord).toEqual([1, 20]);
+      expect(previewSegment[0]!.lineStyle?.color).toBe(family[1]!.lineStyle?.color);
+      setOptionMock.mockClear();
+
+      // OFF: carrier exists, NO bridge.
+      renderer.update(
+        previewSeries,
+        fullTimeline,
+        buildBaseConfig({ previewMode: true, connectNulls: false }),
+        { current: "Current", reference: "Reference" }
+      );
+      option = captureOption();
+      family = currentFamily(option);
+      expect(family).toHaveLength(2);
+      expect(family[1]!.markLine).toBeUndefined();
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("KEEP-GREEN: #87 anchor coordinates stay on the carried value at a fill-backed today slot", () => {
+      vi.useFakeTimers();
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      vi.setSystemTime(day0 + 3 * DAY_MS + 3600000);
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildRendererCarrySeries(day0),
+        fullTimeline,
+        buildCarryConfig(day0),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureOption();
+      const solid = currentFamily(option)[0]!;
+      // The anchor reads the aligned + carried values — the split must not
+      // move the dot (panel == dot == delta == forecast start invariant).
+      expect(solid.markPoint?.data?.[0]?.coord).toEqual([3, 30]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("KEEP-GREEN: legend keeps one Current entry when the split engages", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildDataLayerFillSeries(day0),
+        fullTimeline,
+        buildBaseConfig({ showLegend: true }),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureOption();
+      const legendData = (option.legend?.data ?? []) as string[];
+      expect(legendData.filter((n) => n === "Current")).toHaveLength(1);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("KEEP-GREEN: tooltip formatter renders one row per fill slot under the split (null item skipped)", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildDataLayerFillSeries(day0),
+        fullTimeline,
+        buildBaseConfig(),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureOption();
+      const formatter = option.tooltip.formatter as (params: unknown) => string;
+      // Faithful axis params under the split: ECharts passes BOTH same-name
+      // items (A's null item + B's carried item); the formatter skips null
+      // and renders exactly one Current row.
+      const html = formatter([
+        { axisValue: 2, dataIndex: 2, seriesName: "Current", data: [2, null] },
+        { axisValue: 2, dataIndex: 2, seriesName: "Current", data: [2, 20] }
+      ]);
+      const rows = html.match(/class="tooltip-row"/g) ?? [];
+      expect(rows).toHaveLength(1);
+      expect(html).toContain("20.0 kWh");
 
       renderer.destroy();
       document.body.removeChild(container);

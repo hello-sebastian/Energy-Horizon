@@ -360,28 +360,34 @@ function deltaSegmentYs(solidCurrent: any): number[] | undefined {
 /** Calls the live tooltip formatter with axis params at the today slot. */
 function tooltipHtmlAtTodaySlot(option: any): string {
   const formatter = option.tooltip.formatter as (params: unknown) => string;
-  const current = findSeries(option, "2026");
+  // Re-pin (refine filled-bucket-null-styling §4, hand-derived): under the
+  // fill-backed split the current name has TWO series — A (null at
+  // fill-backed slots) and the same-name carrier B (the carried value).
+  // ECharts' axis tooltip collects BOTH same-name items at a slot
+  // (probe-verified), so the helper mirrors that collection: one param per
+  // same-name series, in series order (A before B). Pre-split shapes (no
+  // carrier) yield exactly one current item — params unchanged for them.
+  const currentFamily = option.series.filter((s: any) => s.name === "2026");
   const reference = findSeries(option, "2025");
-  return formatter([
-    {
-      axisValue: TODAY_SLOT,
-      dataIndex: TODAY_SLOT,
-      seriesName: "2026",
-      data: current.data[TODAY_SLOT]
-    },
-    {
-      axisValue: TODAY_SLOT,
-      dataIndex: TODAY_SLOT,
-      seriesName: "2025",
-      data: reference.data[TODAY_SLOT]
-    },
-    {
-      axisValue: TODAY_SLOT,
-      dataIndex: 0,
-      seriesName: "Current period forecast",
-      data: current.data[TODAY_SLOT]
-    }
-  ]);
+  const params: any[] = currentFamily.map((s: any) => ({
+    axisValue: TODAY_SLOT,
+    dataIndex: TODAY_SLOT,
+    seriesName: "2026",
+    data: s.data[TODAY_SLOT]
+  }));
+  params.push({
+    axisValue: TODAY_SLOT,
+    dataIndex: TODAY_SLOT,
+    seriesName: "2025",
+    data: reference.data[TODAY_SLOT]
+  });
+  params.push({
+    axisValue: TODAY_SLOT,
+    dataIndex: 0,
+    seriesName: "Current period forecast",
+    data: currentFamily[0]?.data[TODAY_SLOT]
+  });
+  return formatter(params);
 }
 
 function tooltipValue(html: string, seriesName: string): number | undefined {
@@ -434,8 +440,18 @@ describe("single comparison moment (issue #87, solution (d))", () => {
     const reference = findSeries(option, "2025");
 
     // The open today slot carries the current cumulative (carry-forward on
-    // the stale shape; the real in-slot point on the skewed shape).
-    expect(current.data[TODAY_SLOT]).toEqual([TODAY_SLOT, 20]);
+    // the stale shape; the real in-slot point on the skewed shape). Re-pin
+    // (refine filled-bucket-null-styling §4, hand-derived): under the split
+    // the moment value lives in the current-name FAMILY — A carries it when
+    // the today slot holds a real point (case (b): a real in-slot point is
+    // never moved off A), or A is null (fill-backed slot) and the same-name
+    // carrier B holds [TODAY_SLOT, 20] (case (a)). The family carries the
+    // moment exactly once — no duplication.
+    const currentFamily = option.series.filter((s: any) => s.name === "2026");
+    const carriedMoments = currentFamily
+      .map((s: any) => s.data[TODAY_SLOT])
+      .filter((d: any) => Array.isArray(d));
+    expect(carriedMoments).toEqual([[TODAY_SLOT, 20]]);
 
     // The reference dot sits on the reference line at the today slot: the
     // containment read (25 on both shapes).
@@ -599,28 +615,42 @@ describe("single comparison moment (issue #87, solution (d))", () => {
     vi.spyOn(Date, "now").mockReturnValue(FAKE_NOW);
     const state = gapStateWithPreview();
 
-    // Live: the interior gap slot is filled (carry-forward flat) in the solid
-    // current series — the data-layer fill reaches the solid line.
+    // Live: the interior gap slot is fill-backed — under the split (refine
+    // filled-bucket-null-styling §4, hand-derived re-pin) A nulls it and the
+    // same-name carrier B holds the carry-forward flat value.
     const live = await renderCard(state, 0);
     const liveCurrent = findSeries(live.option, "2026");
-    expect(liveCurrent.data[1]).toEqual([1, 10]);
+    const liveCarrier = live.option.series.find(
+      (s: any) => s.name === "2026" && s !== liveCurrent
+    );
+    expect(liveCurrent.data[1]).toBeNull();
+    expect(liveCarrier?.data[1]).toEqual([1, 10]);
 
-    // Preview: the same fill on the shifted series — parity.
+    // Preview: the same fill on the shifted series — parity. series[0] is A,
+    // series[1] the carrier (pushed immediately after A), series[2] the
+    // reference.
     const preview = await renderCard(state, -1);
     const previewCurrent = preview.option.series[0];
-    expect(previewCurrent.data[1]).toEqual([1, 8]);
+    const previewCarrier = preview.option.series[1];
+    expect(previewCurrent.data[1]).toBeNull();
+    expect(previewCarrier?.data[1]).toEqual([1, 8]);
 
     // Parity: the gap slot is filled in both views (each view's own
-    // held-flat value — the rule, not the number, is what must match).
-    expect(liveCurrent.data[1]).not.toBeNull();
-    expect(previewCurrent.data[1]).not.toBeNull();
+    // held-flat value — the rule, not the number, is what must match). The
+    // parity target is the carrier: the fill rule, not A's null.
+    expect(liveCarrier?.data[1]).not.toBeNull();
+    expect(previewCarrier?.data[1]).not.toBeNull();
 
     // Now-anchored elements stay disabled in preview: no today guide, no
     // dots, and no forecast/dashed series (todaySlotIndex = −1, preview
-    // branch returns before the dashed overlay).
+    // branch returns before the dashed overlay). Markers stay on A — the
+    // reads below target A (series[0]).
     expect(previewCurrent.markLine).toBeUndefined();
     expect(previewCurrent.markPoint).toBeUndefined();
-    expect(preview.option.series).toHaveLength(2); // current + reference
+    // Re-pin (hand-derived): 3 = current A + carrier B + reference — the
+    // interior fill-backed gap engages the split in preview too (§4 :623);
+    // the pre-split count was 2 (current + reference).
+    expect(preview.option.series).toHaveLength(3);
     expect(
       preview.option.series.some((s: any) =>
         String(s.name).includes("(dashed)")

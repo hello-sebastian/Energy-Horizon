@@ -232,6 +232,104 @@ describe("tooltip ↔ panel reference consistency (bug: tooltip-reference-mismat
 
     document.body.removeChild(el);
   });
+
+  /**
+   * Refine filled-bucket-null-styling (T-002): the open-bucket fixture is also
+   * the renderer carry-forward source — the today slot (2) is empty in the LTS
+   * and carries the last known cumulative (20). Pins, at that fill-backed slot:
+   *  - the #87 anchor invariant (guards, green before AND after the split):
+   *    panel current == markPoint coord == delta-segment start == forecast start;
+   *  - the tooltip contract: hand-built axis params (both same-name items)
+   *    render exactly one Current row with the carried value (formatter
+   *    unchanged — it skips the null item);
+   *  - the split (RED before implementation): solid A nulls the fill-backed
+   *    slot, same-name carrier B holds `[i, carried]`.
+   */
+  it("fill-backed today slot: #87 anchor invariant + split carrier + one tooltip row", async () => {
+    // "now" = 2026-01-03 12:00 UTC → todaySlotIndex = 2 (the open bucket).
+    const fakeNow = Date.UTC(2026, 0, 3, 12);
+    vi.spyOn(Date, "now").mockReturnValue(fakeNow);
+
+    const el = document.createElement("energy-horizon-card") as EnergyHorizonCardEl;
+    document.body.appendChild(el);
+    if (typeof el.setConfig !== "function") {
+      return;
+    }
+
+    el.setConfig({
+      type: "custom:energy-horizon-card",
+      entity: "sensor.energy",
+      comparison_preset: "year_over_year"
+    });
+    el.hass = {
+      language: "en",
+      locale: { language: "en", number_format: "language" },
+      config: { time_zone: "UTC" },
+      states: {
+        "sensor.energy": {
+          state: "20",
+          attributes: { friendly_name: "Energy", unit_of_measurement: "kWh" }
+        }
+      },
+      connection: { sendMessagePromise: async () => ({}) }
+    } as HomeAssistant;
+
+    const state = openBucketYoYState();
+    (el as any)._state = state;
+    await el.updateComplete;
+
+    expect(setOptionMock).toHaveBeenCalled();
+    const option = setOptionMock.mock.calls[0]![0] as any;
+    const series = (option.series ?? []) as any[];
+    const todaySlot = 2;
+
+    // ---- Guards: the #87 anchor invariant at the fill-backed today slot ----
+    // panel == dot == delta start == forecast start == the carried cumulative.
+    expect(state.summary?.current_cumulative).toBe(20);
+    const solid = series.find((s) => s?.name === "2026");
+    expect(solid).toBeDefined();
+    expect(solid.markPoint?.data?.[0]?.coord).toEqual([todaySlot, 20]);
+    // The delta segment is markLine.data[1] (data[0] is the full-height today
+    // line); its start coord reads min(current, reference) = min(20, 25) = 20.
+    const deltaSegment = solid.markLine?.data?.[1] as
+      | Array<{ coord?: number[] }>
+      | undefined;
+    expect(Array.isArray(deltaSegment)).toBe(true);
+    expect(deltaSegment?.[0]?.coord).toEqual([todaySlot, 20]);
+    // The forecast starts at the same anchor.
+    const forecast = series.find((s) => s?.name === "Current period forecast");
+    expect(forecast?.data?.[0]).toEqual([todaySlot, 20]);
+
+    // ---- Guard: the tooltip renders exactly one Current row with the carried
+    // value — hand-built axis params under the split: A's null item + B's
+    // carried item (same name); the formatter skips the null item.
+    const formatter = option.tooltip.formatter as (params: unknown) => string;
+    const fmt = (v: number) =>
+      new Intl.NumberFormat("en", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(v);
+    const html = formatter([
+      { axisValue: todaySlot, dataIndex: todaySlot, seriesName: "2026", data: null },
+      { axisValue: todaySlot, dataIndex: todaySlot, seriesName: "2026", data: [todaySlot, 20] },
+      { axisValue: todaySlot, dataIndex: todaySlot, seriesName: "2025", data: [todaySlot, 25] }
+    ]);
+    const tooltipRows = html.match(/class="tooltip-row"/g) ?? [];
+    expect(tooltipRows).toHaveLength(2); // one "2026" + one "2025" — no duplication
+    expect(html).toContain(`${fmt(20)} kWh`);
+    expect(html).toContain(`${fmt(25)} kWh`);
+
+    // ---- RED (before implementation): the split has not landed — the solid
+    // series still carries values across fill-backed slots and no carrier
+    // exists.
+    const family = series.filter((s) => s?.name === "2026");
+    expect(family).toHaveLength(2);
+    const carrier = family[1];
+    expect(family[0].data?.[todaySlot]).toBeNull();
+    expect(carrier.data?.[todaySlot]).toEqual([todaySlot, 20]);
+
+    document.body.removeChild(el);
+  });
 });
 
 /**

@@ -471,6 +471,49 @@ export class EChartsRenderer {
       return result;
     }
 
+    const slotWindows = this.computeSlotWindows(timeline, alignStartMs);
+
+    for (let i = 0; i < timeline.length; i++) {
+      // `??` fallback is a dead path (computeSlotWindows returns exactly
+      // timeline.length windows) — compiler guard for
+      // `noUncheckedIndexedAccess` (911/TD-6).
+      const slotWindow = slotWindows[i] ?? { expectedTs: 0, slotEndAbs: 0 };
+
+      let matchedValue: number | null = null;
+      for (const point of points) {
+        if (
+          point.timestamp >= slotWindow.expectedTs &&
+          point.timestamp < slotWindow.slotEndAbs
+        ) {
+          matchedValue = point.value;
+          break;
+        }
+      }
+
+      result[i] = matchedValue;
+    }
+
+    return result;
+  }
+
+  /**
+   * Per-slot containment windows `[expectedTs, slotEndAbs)` in a series'
+   * alignment space (`expectedTs = alignStartMs + (slotStart - timelineStart)`;
+   * the last slot extends by `slotDuration`). ONE implementation of the
+   * half-open slot-containment rule (issue #56 bucket mapping), shared by
+   * {@link alignSeriesOnTimeline} and the fill-backed derivation (refine:
+   * filled-bucket-null-styling §3 item 1).
+   */
+  private computeSlotWindows(
+    timeline: number[],
+    alignStartMs: number
+  ): Array<{ expectedTs: number; slotEndAbs: number }> {
+    const windows: Array<{ expectedTs: number; slotEndAbs: number }> = [];
+
+    if (timeline.length === 0) {
+      return windows;
+    }
+
     // `?? 0` fallbacks are dead paths (the `length === 0` early return above
     // makes every index access in range) — compiler guards for
     // `noUncheckedIndexedAccess` (911/TD-6).
@@ -494,18 +537,49 @@ export class EChartsRenderer {
         slotEndAbs = expectedTs + slotDuration;
       }
 
-      let matchedValue: number | null = null;
-      for (const point of points) {
-        if (point.timestamp >= expectedTs && point.timestamp < slotEndAbs) {
-          matchedValue = point.value;
-          break;
-        }
-      }
-
-      result[i] = matchedValue;
+      windows.push({ expectedTs, slotEndAbs });
     }
 
-    return result;
+    return windows;
+  }
+
+  /**
+   * Fill-backed derivation (refine: filled-bucket-null-styling §3 item 1):
+   * per-slot flags over the shared timeline — a slot is fill-backed iff NO
+   * real (non-`filled`) point maps into its bucket, under the SAME half-open
+   * containment rule as the alignment (shared {@link computeSlotWindows}).
+   * Callers pass the PRE-mutation points array: the post-alignment
+   * `carryForwardCurrentCumulativeAtNow` mutation fills aligned slots in place
+   * and cannot hide the renderer fill source. One rule covers BOTH fill
+   * sources — data-layer carry-forward points (`filled: true`, gap-fill.ts)
+   * and the renderer's now-slot carry (which fills slots no real point maps
+   * into).
+   *
+   * Clarification: the flag intentionally also marks slots that were never
+   * filled (leading gaps before the first real point; slots past the fill
+   * range with no points) — those slots are already `null` in the aligned
+   * values, so the split no-ops there; the flag exists to identify slots
+   * whose aligned value is NON-null yet fill-backed.
+   */
+  private computeFillBackedSlots(
+    points: TimeSeriesPoint[],
+    timeline: number[],
+    alignStartMs: number
+  ): boolean[] {
+    const slotWindows = this.computeSlotWindows(timeline, alignStartMs);
+
+    return slotWindows.map(({ expectedTs, slotEndAbs }) => {
+      for (const point of points) {
+        if (
+          point.filled !== true &&
+          point.timestamp >= expectedTs &&
+          point.timestamp < slotEndAbs
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
   }
 
   /** `ha-card` (or card root) used for Home Assistant theme CSS variables. */
@@ -669,8 +743,115 @@ export class EChartsRenderer {
   }
 
   /**
+   * Fill-carrier series (refine: filled-bucket-null-styling §3 item 2) — B of
+   * the two-series split. Same name as the solid series A (legend toggle and
+   * tooltip grouping follow A by name), holds `[i, carried]` at the fill-backed
+   * slots ONLY, and is pushed right after A only when it carries ≥1 slot.
+   *
+   * Styling matrix (owner-confirmed): connect_nulls ON → dashed line; OFF →
+   * invisible line (opacity 0, NO `lineStyle.type` key — the dashed-series
+   * lookup must find nothing under OFF; the SERIES-level `type: 'line'` is
+   * kept in BOTH modes — required for the tooltip contribution below).
+   * `areaStyle.opacity: 0` in BOTH modes. NOT silent
+   * and NO `tooltip: { show: false }` — the carrier must contribute the
+   * tooltip row (the formatters skip A's null item → exactly one row per fill
+   * slot). `connectNulls: false` in BOTH modes — disjoint fill runs never
+   * bridge across real data.
+   *
+   * Bridge (§2 Target State #2): under ON, an isolated single-slot run draws
+   * nothing on its own (a lone point under `showSymbol: false` emits a
+   * moveTo-only path — probe-verified), so each maximal contiguous run of
+   * length 1 gets ONE dashed markLine segment from the last preceding
+   * non-null slot of `currentValues` (the same read the #87 anchor uses;
+   * where a real-null gap separates the run from the anchor, the overlay
+   * already bridges it — pixel-identical redundancy, uniform rule preferred).
+   * markLine items do not enter axis tooltip params → the formatters stay
+   * untouched. Multi-slot runs draw their own segment (ends float —
+   * accepted); no preceding non-null slot → no bridge (gap); OFF → no bridge
+   * (gap per the matrix).
+   */
+  private buildFillCarrierSeries(
+    name: string,
+    currentValues: (number | null)[],
+    fillBacked: boolean[],
+    connectNulls: boolean,
+    lineColor: string
+  ): LineSeriesOption | null {
+    const carrierValues = currentValues.map((y, i) =>
+      fillBacked[i] === true && y !== null ? [i, y] : null
+    );
+    if (!carrierValues.some((v) => v !== null)) {
+      return null;
+    }
+
+    const carrier: LineSeriesOption = {
+      name,
+      type: 'line',
+      color: lineColor,
+      data: carrierValues,
+      lineStyle: connectNulls
+        ? { type: 'dashed', color: lineColor, width: 1.5 }
+        : { color: lineColor, opacity: 0 },
+      areaStyle: { opacity: 0 },
+      connectNulls: false,
+      showSymbol: false,
+      smooth: false,
+      itemStyle: { color: lineColor },
+      emphasis: { focus: 'none' }
+    };
+
+    if (connectNulls) {
+      // A slot belongs to B iff it is fill-backed with a non-null aligned value.
+      const carriedAt = (idx: number): number | null => {
+        const y = currentValues[idx];
+        return fillBacked[idx] === true && typeof y === 'number' ? y : null;
+      };
+      const segments: MarkLineData = [];
+      for (let i = 0; i < currentValues.length; i++) {
+        const y = carriedAt(i);
+        if (y === null) continue;
+        // Multi-slot run: the carrier draws its own segment (ends float).
+        if (carriedAt(i - 1) !== null || carriedAt(i + 1) !== null) continue;
+        // Anchor: last preceding slot with a non-null currentValues read.
+        let anchor: { idx: number; y: number } | null = null;
+        for (let j = i - 1; j >= 0; j--) {
+          const v = currentValues[j];
+          if (typeof v === 'number') {
+            anchor = { idx: j, y: v };
+            break;
+          }
+        }
+        if (anchor === null) continue; // no preceding non-null slot → gap
+        segments.push([
+          {
+            coord: [anchor.idx, anchor.y],
+            lineStyle: { type: 'dashed', color: lineColor, width: 1.5 }
+          },
+          {
+            coord: [i, y],
+            lineStyle: { type: 'dashed', color: lineColor, width: 1.5 }
+          }
+        ]);
+      }
+      if (segments.length > 0) {
+        carrier.markLine = {
+          silent: true,
+          symbol: ['none', 'none'],
+          label: { show: false },
+          data: segments
+        };
+      }
+    }
+
+    return carrier;
+  }
+
+  /**
    * Build EChart option configuration (T008–T012).
    * Handles chart layout, axes, legend, tooltip, and series data.
+   * `fillBacked` pairs with `currentValues`: the per-slot fill-provenance
+   * flags computed in `update()` from the PRE-mutation points (refine:
+   * filled-bucket-null-styling §3 item 2).
    */
   private buildOption(
     currentValues: (number | null)[],
@@ -679,7 +860,8 @@ export class EChartsRenderer {
     fullTimeline: number[],
     rendererConfig: ChartRendererConfig,
     labels: { current: string; reference: string },
-    theme: ChartThemeResolved
+    theme: ChartThemeResolved,
+    fillBacked: boolean[]
   ): EChartsOption {
     // Compute nice max Y value (no hardcoded minimum — niceMax handles dataMax <= 0)
     const allNonNull = [
@@ -912,7 +1094,14 @@ export class EChartsRenderer {
         name: labels.current,
         type: 'line',
         color: theme.previewCurrent,
-        data: currentValues.map((y, i) => (y !== null ? [i, y] : null)),
+        // Fill-backed split (refine: filled-bucket-null-styling): the preview
+        // branch applies the same split + bridge as the live branch — A nulls
+        // the fill-backed slots, the same-name carrier B follows in preview
+        // tone (FR-018/FR-019: the shifted current never reuses the live
+        // series' color).
+        data: currentValues.map((y, i) =>
+          fillBacked[i] === true ? null : y !== null ? [i, y] : null
+        ),
         lineStyle: { color: theme.previewCurrent, width: 1.5 },
         areaStyle: { color: theme.previewCurrent, opacity: 0 },
         connectNulls: false,
@@ -927,6 +1116,18 @@ export class EChartsRenderer {
         },
         itemStyle: { color: theme.previewCurrent }
       });
+
+      const previewFillCarrier = this.buildFillCarrierSeries(
+        labels.current,
+        currentValues,
+        fillBacked,
+        rendererConfig.connectNulls,
+        theme.previewCurrent
+      );
+      if (previewFillCarrier) {
+        series.push(previewFillCarrier);
+      }
+
       const previewHasReference = referenceValues.some((v) => v !== null);
       if (previewHasReference) {
         series.push({
@@ -1167,7 +1368,13 @@ export class EChartsRenderer {
       name: labels.current,
       type: 'line',
       color: primaryColor,
-      data: currentValues.map((y, i) => (y !== null ? [i, y] : null)),
+      // Fill-backed split (refine: filled-bucket-null-styling): A nulls the
+      // fill-backed slots — the carried values move to the same-name carrier B
+      // (pushed below); `fillBacked[i] === true` keeps the noUncheckedIndexedAccess
+      // undefined case on the real-data side.
+      data: currentValues.map((y, i) =>
+        fillBacked[i] === true ? null : y !== null ? [i, y] : null
+      ),
       lineStyle: { color: primaryColor, width: 1.5 },
       areaStyle: {
         color:
@@ -1193,6 +1400,19 @@ export class EChartsRenderer {
       itemStyle: { color: primaryColor }
     };
     series.push(solidCurrentSeries);
+
+    // The carrier sits immediately after A (same name → legend/tooltip grouping
+    // follows A) and only when it carries at least one fill-backed slot.
+    const fillCarrier = this.buildFillCarrierSeries(
+      labels.current,
+      currentValues,
+      fillBacked,
+      rendererConfig.connectNulls,
+      primaryColor
+    );
+    if (fillCarrier) {
+      series.push(fillCarrier);
+    }
 
     if (rendererConfig.connectNulls) {
       const dashedCurrentValues = this.buildDashedNullGapValues(currentValues);
@@ -1619,6 +1839,17 @@ export class EChartsRenderer {
       align0
     );
 
+    // Fill-backed derivation (refine: filled-bucket-null-styling §3 item 1):
+    // computed from the PRE-mutation points array — the
+    // `carryForwardCurrentCumulativeAtNow` mutation below fills aligned slots
+    // in place and cannot hide the renderer fill source. Same alignment
+    // window as the current series; one rule covers both fill sources.
+    const fillBacked = this.computeFillBackedSlots(
+      comparisonSeries.current.points,
+      fullTimeline,
+      align0
+    );
+
     const referenceValues = comparisonSeries.reference
       ? this.alignSeriesOnTimeline(
           comparisonSeries.reference.points,
@@ -1659,6 +1890,10 @@ export class EChartsRenderer {
 
     const hash = JSON.stringify({
       c: currentValues,
+      // Fill-provenance key (refine: filled-bucket-null-styling §3 item 3):
+      // a value-preserving provenance flip between reloads (same aligned
+      // values, different fill-backed slots) must still re-render.
+      f: fillBacked,
       r: referenceValues,
       x: contextSeries,
       cfg: rendererConfig,
@@ -1681,7 +1916,8 @@ export class EChartsRenderer {
       fullTimeline,
       rendererConfig,
       labels,
-      theme
+      theme,
+      fillBacked
     );
 
     this.instance.setOption(option, { notMerge: true });
