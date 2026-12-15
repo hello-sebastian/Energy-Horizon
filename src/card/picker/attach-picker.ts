@@ -112,7 +112,7 @@ class PickerControllerImpl implements PickerController {
     );
     // After the demo render, upgrade to real data when a time-limited query
     // succeeds in time; otherwise the demo series stays (FR-007/FR-014, R4).
-    this.fireRealDataQuery(config);
+    this.fireRealDataQuery(config, now);
   }
 
   onDisconnected(): void {
@@ -133,8 +133,13 @@ class PickerControllerImpl implements PickerController {
    * demo series. Fired at most once per picker session (element instance); a
    * stale result is discarded via the load generation if the config changes
    * in flight.
+   *
+   * @param now - the session's instant (from `startSession`), threaded into
+   *   the ready state so the real-data swap stays axis-identical with the
+   *   demo state it replaces — never a fresh `new Date()` (which drifts
+   *   across the query duration).
    */
-  private fireRealDataQuery(config: CardConfig): void {
+  private fireRealDataQuery(config: CardConfig, now: Date): void {
     if (!this.host.preview || this.realDataFired) return;
     this.realDataFired = true;
 
@@ -180,6 +185,7 @@ class PickerControllerImpl implements PickerController {
         this.onState(
           buildReadyState(realSeries, windows, merged, chartTime, resolved, localize, {
             rawUnit: entityUnit || realSeries.current.unit,
+            now,
             patchUnit: entityUnit,
             forcePrefix: config.force_prefix
           })
@@ -226,6 +232,7 @@ export function buildPickerDemoState(
     localize,
     {
       rawUnit: demoUnit,
+      now,
       forcePrefix: config.force_prefix
     }
   );

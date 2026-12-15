@@ -23,6 +23,11 @@ function makeSeriesFromDaily(values: number[]): ComparisonSeries {
 }
 
 describe("computeSummary (edge cases)", () => {
+  // Issue #87 (d)/D5 deliberate re-pin (T-017): the reference read now comes
+  // from the comparison-moment anchor (anchor-less calls leave the reference
+  // fields undefined). For this fixture the containment read returns the same
+  // value the old ≤-match read did — the moment's slot start carries the
+  // reference point. The small-difference contract is unchanged.
   it("treats very small difference as similar in downstream text summary", () => {
     const base = makeSeriesFromDaily([10, 20]);
     const ref = makeSeriesFromDaily([10, 20.005]);
@@ -32,7 +37,11 @@ describe("computeSummary (edge cases)", () => {
       reference: ref.current
     };
 
-    const summary = computeSummary(series);
+    const summary = computeSummary(series, undefined, {
+      timeline: base.current.points.map((p) => p.timestamp),
+      comparisonMomentMs: base.current.points[1]!.timestamp,
+      referenceAlignStartMs: ref.current.points[0]!.timestamp
+    });
 
     expect(summary.current_cumulative).toBeCloseTo(20, 3);
     expect(summary.reference_cumulative).toBeCloseTo(20.005, 3);

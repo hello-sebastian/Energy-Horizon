@@ -200,48 +200,108 @@ describe("picker preview real-data upgrade (910 US3, T018)", () => {
 
   function stateOf(el: EnergyHorizonCardEl): {
     status: string;
-    comparisonSeries?: { current: { points: { value: number }[] } };
+    comparisonSeries?: {
+      current: {
+        points: {
+          value: number;
+          timestamp?: number;
+          rawValue?: number;
+          filled?: boolean;
+        }[];
+      };
+    };
   } {
     return (el as unknown as {
       _state: {
         status: string;
-        comparisonSeries?: { current: { points: { value: number }[] } };
+        comparisonSeries?: {
+          current: {
+            points: {
+              value: number;
+              timestamp?: number;
+              rawValue?: number;
+              filled?: boolean;
+            }[];
+          };
+        };
       };
     })._state;
   }
 
   it("renders the demo series first, then updates in place to real data when the query succeeds in time (FR-014, SC-004)", async () => {
-    // A valid LTS response with two distinctive buckets (999 kWh each) so the
-    // real series is distinguishable from the deterministic demo series.
-    const ltsResponse = {
-      results: {
-        "sensor.energy": [
-          { start: "2026-01-01T00:00:00Z", change: 999, unit_of_measurement: "kWh" },
-          { start: "2026-01-08T00:00:00Z", change: 999, unit_of_measurement: "kWh" }
-        ]
-      }
-    };
-    const send = vi.fn().mockResolvedValue(ltsResponse);
-    const el = makePreviewCard(send);
-    await el.updateComplete;
+    // Issue #87 (d)/T-017 re-pin: the carry-forward fill makes the swapped
+    // series' length wall-clock dependent (it grows one point per week), so
+    // pin the clock to keep the pin exact and permanent. Date-only faking
+    // keeps the real timers the query race and `vi.waitFor` rely on.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.UTC(2026, 5, 15, 12, 0, 0));
+    try {
+      // A valid LTS response with two distinctive buckets (999 kWh each) so the
+      // real series is distinguishable from the deterministic demo series.
+      const ltsResponse = {
+        results: {
+          "sensor.energy": [
+            { start: "2026-01-01T00:00:00Z", change: 999, unit_of_measurement: "kWh" },
+            { start: "2026-01-08T00:00:00Z", change: 999, unit_of_measurement: "kWh" }
+          ]
+        }
+      };
+      const send = vi.fn().mockResolvedValue(ltsResponse);
+      const el = makePreviewCard(send);
+      await el.updateComplete;
 
-    // The demo series is rendered first (one setOption with the demo data).
-    expect(setOptionMock).toHaveBeenCalledTimes(1);
+      // The demo series is rendered first (one setOption with the demo data).
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
 
-    // The time-limited query succeeds in time → the preview updates in place to
-    // the real data (a second setOption), with no loading or error state.
-    await vi.waitFor(() => {
-      expect(setOptionMock).toHaveBeenCalledTimes(2);
-    });
+      // The time-limited query succeeds in time → the preview updates in place to
+      // the real data (a second setOption), with no loading or error state.
+      await vi.waitFor(() => {
+        expect(setOptionMock).toHaveBeenCalledTimes(2);
+      });
 
-    // The state now carries the real series (2 LTS points), not the demo
-    // (~46 weekly points), and the card is still in the ready state.
-    const state = stateOf(el);
-    expect(state.status).toBe("ready");
-    expect(state.comparisonSeries).toBeDefined();
-    expect(state.comparisonSeries!.current.points.length).toBe(2);
+      // The state now carries the real series, not the demo (~46 weekly
+      // points), and the card is still in the ready state.
+      //
+      // Issue #87 (d)/T-017 deliberate re-pin: the swap goes through
+      // `buildReadyState`, so the data-layer carry-forward fill applies — the
+      // 2 real LTS points pass through (999 kWh auto-prefixed to 0.999 MWh),
+      // and every empty weekly slot from the first real point through the open
+      // bucket containing the comparison moment (2026-06-15 12:00 → slot of
+      // 2026-06-11) holds the last real cumulative (1.998, rawValue 0,
+      // filled: true). Grid: 24 slots = 2 real + 22 fill.
+      const state = stateOf(el);
+      expect(state.status).toBe("ready");
+      expect(state.comparisonSeries).toBeDefined();
+      const pts = state.comparisonSeries!.current.points;
+      expect(pts).toHaveLength(24);
+      expect(pts[0]).toEqual({
+        timestamp: Date.UTC(2026, 0, 1),
+        value: 0.999,
+        rawValue: 0.999
+      });
+      expect(pts[1]).toEqual({
+        timestamp: Date.UTC(2026, 0, 8),
+        value: 1.998,
+        rawValue: 0.999
+      });
+      expect(pts[2]).toEqual({
+        timestamp: Date.UTC(2026, 0, 15),
+        value: 1.998,
+        rawValue: 0,
+        filled: true
+      });
+      expect(pts[23]).toEqual({
+        timestamp: Date.UTC(2026, 5, 11),
+        value: 1.998,
+        rawValue: 0,
+        filled: true
+      });
+      expect(pts.slice(2).every((p) => p.filled === true)).toBe(true);
 
-    document.body.removeChild(el);
+      document.body.removeChild(el);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the demo series when the query rejects (no loading/error state) (FR-014)", async () => {

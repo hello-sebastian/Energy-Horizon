@@ -1222,16 +1222,12 @@ export class EChartsRenderer {
     if (todaySlotIndex >= 0) {
       const todayCurrentY = currentValues[todaySlotIndex] ?? null;
       const todayReferenceY = referenceValues[todaySlotIndex] ?? null;
-      // A+ (bug: tooltip-reference-mismatch): the delta segment compares the current
-      // cumulative against the reference value shown in the "TO THIS DAY" panel
-      // (`panelReferenceCumulative`), so the segment always matches the panel. Falls
-      // back to the today-slot reference value when the panel value is unavailable.
-      // The reference dot (markPoint) stays on the line at `todayReferenceY`.
-      const deltaReferenceY =
-        rendererConfig.panelReferenceCumulative != null &&
-        Number.isFinite(rendererConfig.panelReferenceCumulative)
-          ? rendererConfig.panelReferenceCumulative
-          : todayReferenceY;
+      // Issue #87 (solution d): the delta segment endpoint is the today-slot
+      // reference value — the same containment read the panel anchor uses, so
+      // segment, dot and panel agree by construction (the old panel-value sync
+      // field is retired). The reference dot (markPoint) stays on the line at
+      // `todayReferenceY`.
+      const deltaReferenceY = todayReferenceY;
 
       const deltaColor =
         rendererConfig.chartSemanticOutcome != null
@@ -1473,26 +1469,16 @@ export class EChartsRenderer {
               continue;
             }
 
-            // A+ (bug: tooltip-reference-mismatch): at the open "today" slot the
-            // reference row uses the panel's reference cumulative
-            // (`panelReferenceCumulative`) so it always matches the "TO THIS DAY"
-            // panel; fall back to the item's own value when unavailable.
+            // Issue #87 (solution d): the reference row reads the item's own
+            // today-slot value — the same containment read the panel anchor and
+            // the delta segment use, so all three agree by construction (the
+            // old panel-value sync is retired).
+            const candidate = item?.data ?? item?.value;
             let y: unknown;
-            if (
-              seriesName === labels.reference &&
-              slotIndex === todaySlotIndex &&
-              rendererConfig.panelReferenceCumulative != null &&
-              Number.isFinite(rendererConfig.panelReferenceCumulative)
-            ) {
-              y = rendererConfig.panelReferenceCumulative;
-            }
-            if (y === undefined) {
-              const candidate = item?.data ?? item?.value;
-              if (Array.isArray(candidate)) {
-                y = candidate.length > 1 ? candidate[1] : candidate[0];
-              } else {
-                y = candidate;
-              }
+            if (Array.isArray(candidate)) {
+              y = candidate.length > 1 ? candidate[1] : candidate[0];
+            } else {
+              y = candidate;
             }
 
             if (y === null || y === undefined) continue;

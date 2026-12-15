@@ -44,8 +44,11 @@ const dayMs = 86400000;
  *  - reference window 2025-01-01 → 2025-12-31 (closed year) HAS a real point at the
  *    today slot (2025-01-03 = 25) — the asymmetry behind the bug.
  *
- * Panel reference = referenceCumulativeAtAlignedCurrentEnd = the reference value aligned
- * to the last current point (2026-01-02 → 2025-01-02) = 15.
+ * Panel reference = the containment read at the comparison moment (issue #87
+ * solution d): "now" = 2026-01-03 12:00 → slot 2 → the reference point whose
+ * timestamp falls in that slot (2025-01-03) = 25. The retired ≤-match read
+ * (referenceCumulativeAtAlignedCurrentEnd, aligned to the last current point,
+ * = 15) is gone with patch #2.
  */
 function openBucketYoYState(): ReadyState {
   const currentStart = Date.UTC(2026, 0, 1);
@@ -129,12 +132,12 @@ function openBucketYoYState(): ReadyState {
     },
     summary: {
       current_cumulative: 20,
-      reference_cumulative: 15,
-      difference: 5,
-      differencePercent: 33.33,
+      reference_cumulative: 25,
+      difference: -5,
+      differencePercent: -20,
       unit: "kWh"
     },
-    textSummary: { trend: "higher", diffValue: 5, unit: "kWh" },
+    textSummary: { trend: "lower", diffValue: 5, unit: "kWh" },
     forecast: {
       enabled: true,
       forecast_total: 40,
@@ -214,13 +217,15 @@ describe("tooltip ↔ panel reference consistency (bug: tooltip-reference-mismat
 
     // Current row (concrete name "2026"; carry-forward into the open bucket) is present.
     expect(html).toContain(`${fmt(20)} kWh`);
-    // Reference row (concrete name "2025") uses the panel's reference
-    // cumulative (15) — the "TO THIS DAY" value.
-    expect(html).toContain(`${fmt(15)} kWh`);
-    // The today-slot reference value (25) must NOT leak into the tooltip.
-    expect(html).not.toContain(`${fmt(25)} kWh`);
-    // Consistency: the tooltip reference equals the panel's reference cumulative.
-    expect(state.summary?.reference_cumulative).toBe(15);
+    // Reference row (concrete name "2025") reads the today-slot reference
+    // value (25): under the single comparison moment the tooltip and the
+    // panel share one anchor, so this equals the panel's reference value.
+    expect(html).toContain(`${fmt(25)} kWh`);
+    // The retired ≤-match panel value (15) must NOT leak into the tooltip.
+    expect(html).not.toContain(`${fmt(15)} kWh`);
+    // Consistency: the panel's reference cumulative is read at the comparison
+    // moment (today slot) — 25 here, not the retired ≤-match read (15).
+    expect(state.summary?.reference_cumulative).toBe(25);
     // Forecast row is omitted at the today slot → exactly two rows.
     const rows = html.match(/class="tooltip-row"/g);
     expect(rows?.length ?? 0).toBe(2);

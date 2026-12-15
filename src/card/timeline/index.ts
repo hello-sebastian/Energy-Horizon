@@ -12,4 +12,4 @@ export {
   findNowSlotIndexOnComparisonAxis
 } from "./now-marker";
 export { firstTailAxisLabelIndex } from "./tail-labels";
-export { referenceCumulativeAtAlignedCurrentEnd } from "./reference-alignment";
+export { referenceCumulativeAtComparisonMoment } from "./reference-alignment";

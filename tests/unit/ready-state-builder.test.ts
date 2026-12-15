@@ -90,6 +90,10 @@ const RESOLVED: ResolvedLocale = {
   timeZone: "UTC"
 };
 
+// Fixed `now` for the pipeline fixtures: at/after the current window's end,
+// so comparisonMoment = endOfWindow0 (the closed-period case).
+const PIPELINE_NOW = new Date(CUR_START + 11 * DAY);
+
 // The numeric pipeline is language-neutral; the stub keeps the FR-002
 // signature honest without pulling the translation dictionaries in.
 const localize: LocalizeFunction = (key) => key;
@@ -120,7 +124,7 @@ function build(
     overrides.chartTime ?? CHART_TIME,
     RESOLVED,
     localize,
-    overrides.opts ?? { rawUnit: "kWh" }
+    overrides.opts ?? { rawUnit: "kWh", now: PIPELINE_NOW }
   );
 }
 
@@ -284,7 +288,14 @@ describe("buildReadyState", () => {
   });
 
   describe("forecast guards", () => {
-    it("disables with insufficient_buckets (completed buckets < 3)", () => {
+    // Issue #87 (d)/FR-901-C deliberate re-pin (T-017): the carry-forward fill
+    // extends the series across the full 10-slot grid (filled buckets hold the
+    // last real cumulative, rawValue 0), so completedBuckets = 9 ≥ 3 — the
+    // pre-(d) `insufficient_buckets` outcome is gone for this fixture. The
+    // guard itself stays pinned at the compute layer (ha-api.test.ts
+    // "insufficient_buckets when completedBuckets < 3") and via the "ignore"
+    // knob, which reproduces the pre-(d) point set.
+    it("counts the carry-forward fill toward the forecast (FR-901-C) — 3 buckets are no longer insufficient", () => {
       const series: ComparisonSeries = {
         current: dailySeries(CUR_START, 10, 3, "kWh"),
         reference: dailySeries(REF_START, 20, 3, "kWh"),
@@ -293,8 +304,7 @@ describe("buildReadyState", () => {
       };
       const state = readyOf(build({ series }));
       expect(state.forecast).toMatchObject({
-        enabled: false,
-        disabledReason: "insufficient_buckets",
+        enabled: true,
         unit: "kWh"
       });
     });
@@ -317,26 +327,40 @@ describe("buildReadyState", () => {
         aggregation: "day",
         time_zone: "UTC"
       };
-      const state = readyOf(build({ series, opts: { rawUnit: "Wh" } }));
+      const state = readyOf(build({ series, opts: { rawUnit: "Wh", now: PIPELINE_NOW } }));
       expect(state.comparisonSeries?.current.unit).toBe("kWh");
+      // Issue #87 (d)/FR-901-C deliberate re-pin (T-017): the fill extends the
+      // current series across the full 10-slot grid BEFORE scaling (filled
+      // points hold the last real cumulative; 0 × factor = 0 keeps rawValue 0).
       expect(state.comparisonSeries?.current.points.map((p) => p.value)).toEqual([
         1.5,
         3,
         4.5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
         6
       ]);
-      expect(state.summary).toEqual({
-        current_cumulative: 6,
-        reference_cumulative: 12,
-        difference: -6,
-        differencePercent: -50,
-        unit: "kWh"
-      });
+      // Issue #87 (d) deliberate re-pin (T-017): the reference series ends at
+      // slot 3 but the comparison moment (end of window 0) maps to slot 9 →
+      // the containment read finds a reference hole → undefined. The pre-(d)
+      // ≤-match read returned the stale slot-3 value 12 — the #87 stale-value
+      // glitch class.
+      expect(state.summary.current_cumulative).toBe(6);
+      expect(state.summary.reference_cumulative).toBeUndefined();
+      expect(state.summary.difference).toBeUndefined();
+      expect(state.summary.differencePercent).toBeUndefined();
+      // FR-901-C: filled buckets count toward completedBuckets (9/10 = 0.9 ≥
+      // 0.4 → high confidence); the forecast floor keeps forecast_total at the
+      // held cumulative (A + C×trend = 6 + 0, floored at 6).
       expect(state.forecast).toMatchObject({
         enabled: true,
         forecast_total: 6,
         reference_total: 12,
-        confidence: "medium",
+        confidence: "high",
         unit: "kWh"
       });
     });
@@ -347,7 +371,7 @@ describe("buildReadyState", () => {
         aggregation: "day",
         time_zone: "UTC"
       });
-      const forced = readyOf(build({ series: single(), opts: { rawUnit: "kWh", forcePrefix: "k" } }));
+      const forced = readyOf(build({ series: single(), opts: { rawUnit: "kWh", now: PIPELINE_NOW, forcePrefix: "k" } }));
       expect(forced.comparisonSeries?.current.unit).toBe("kWh");
       expect(forced.comparisonSeries?.current.points[0]?.value).toBe(5000);
 
@@ -363,12 +387,12 @@ describe("buildReadyState", () => {
         time_zone: "UTC"
       };
       // Production path shape: no entity unit -> patchUnit "" -> no patch.
-      const unpatched = readyOf(build({ series, opts: { rawUnit: "" } }));
+      const unpatched = readyOf(build({ series, opts: { rawUnit: "", now: PIPELINE_NOW } }));
       expect(unpatched.summary?.unit).toBe("");
 
       // Picker path shape: scaling fell back to the series unit, but the
       // patch must stay the entity unit.
-      const patched = readyOf(build({ series, opts: { rawUnit: "", patchUnit: "kWh" } }));
+      const patched = readyOf(build({ series, opts: { rawUnit: "", now: PIPELINE_NOW, patchUnit: "kWh" } }));
       expect(patched.summary?.unit).toBe("kWh");
       expect(patched.forecast?.unit).toBe("kWh");
     });
@@ -381,7 +405,7 @@ describe("buildReadyState", () => {
     });
 
     it("carries the preview key (undefined members) at shift 0", () => {
-      const state = readyOf(build({ opts: { rawUnit: "kWh", preview: { shift: 0 } } }));
+      const state = readyOf(build({ opts: { rawUnit: "kWh", now: PIPELINE_NOW, preview: { shift: 0 } } }));
       expect("preview" in state).toBe(true);
       expect(state.preview?.shift).toBe(0);
       expect(state.preview && "series" in state.preview).toBe(true);
@@ -390,7 +414,12 @@ describe("buildReadyState", () => {
       expect(state.preview?.chartTime).toBeUndefined();
     });
 
-    it("passes the preview snapshot through unchanged", () => {
+    // Issue #87 (d)/T-013 deliberate re-pin (T-017): the preview snapshot
+    // gets its own carry-forward fill on the preview-window grid (brief §4.4
+    // parity) — the identity pin becomes a structural one: real points pass
+    // through unchanged, empty slots receive held-cumulative fill points
+    // (rawValue 0, filled: true).
+    it("fills the preview snapshot on the preview-window grid (structural pass-through)", () => {
       const snapshotSeries: ComparisonSeries = {
         current: dailySeries(CUR_START, 5, 2, "kWh"),
         aggregation: "day",
@@ -406,6 +435,7 @@ describe("buildReadyState", () => {
       const state = readyOf(build({
         opts: {
           rawUnit: "kWh",
+          now: PIPELINE_NOW,
           preview: {
             shift: -1,
             series: snapshotSeries,
@@ -415,7 +445,26 @@ describe("buildReadyState", () => {
         }
       }));
       expect(state.preview?.shift).toBe(-1);
-      expect(state.preview?.series).toBe(snapshotSeries);
+      expect(state.preview?.series).not.toBe(snapshotSeries);
+      // Grid = buildTimelineSlots(CUR_START, CUR_START + 10d, "day") → 11 slots
+      // (inclusive end); the 2 real points cover slots 0..1, slots 2..10 fill
+      // (held = 10).
+      expect(state.preview?.series?.current.points).toHaveLength(11);
+      expect(state.preview?.series?.current.points[1]).toEqual(
+        snapshotSeries.current.points[1]
+      );
+      expect(state.preview?.series?.current.points[2]).toEqual({
+        timestamp: CUR_START + 2 * DAY,
+        value: 10,
+        rawValue: 0,
+        filled: true
+      });
+      expect(state.preview?.series?.current.points[10]).toEqual({
+        timestamp: CUR_START + 10 * DAY,
+        value: 10,
+        rawValue: 0,
+        filled: true
+      });
       expect(state.preview?.windows).toBe(snapshotWindows);
       expect(state.preview?.chartTime).toBe(snapshotChartTime);
     });

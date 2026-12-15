@@ -22,6 +22,7 @@ import {
   parseNeutralThresholdT,
   type InterpretationSemanticsResult
 } from "./interpretation-semantics";
+import { parseForecastGapHandling } from "./editor/config-normalize";
 import { buildChartTimeline } from "./timeline";
 import {
   mapLtsResponseToCumulativeSeries,
@@ -264,11 +265,21 @@ export class EnergyHorizonCard extends LitElement implements LovelaceCard {
       }
     });
     const neutral_threshold = parseNeutralThresholdT(rest);
+    const forecast_gap_handling = parseForecastGapHandling(
+      rest.forecast_gap_handling,
+      {
+        debug: Boolean(rest.debug),
+        log: (message) => {
+          console.warn(message);
+        }
+      }
+    );
     this._config = {
       ...rest,
       comparison_preset,
       interpretation,
       neutral_threshold,
+      forecast_gap_handling,
       ...(show_forecast !== undefined ? { show_forecast } : {})
     } as CardConfig;
 
@@ -579,6 +590,8 @@ export class EnergyHorizonCard extends LitElement implements LovelaceCard {
       this._previewLoading = false;
       this._state = buildReadyState(series, windows, merged, chartTime, resolved, localize, {
         rawUnit: entityUnit,
+        now,
+        forecastGapHandling: this._config.forecast_gap_handling,
         forcePrefix: this._config.force_prefix,
         preview: {
           shift: this.previewShift,

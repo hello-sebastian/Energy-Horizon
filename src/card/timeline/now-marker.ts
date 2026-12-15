@@ -4,8 +4,9 @@ import type { WindowAggregation } from "../types";
 import { buildTimelineSlots } from "./timeline-slots";
 
 /**
- * FR-G: if “now” falls in a day/week/month bucket on the chart timeline and the aligned
- * current series has no LTS point there, repeat the last known cumulative value in-window.
+ * FR-G (generalized hourly, issue #87): if “now” falls in a day/hour/week/month
+ * bucket on the chart timeline and the aligned current series has no LTS point
+ * there, repeat the last known cumulative value in-window.
  */
 export function carryForwardCurrentCumulativeAtNow(
   alignedValues: (number | null)[],
@@ -17,9 +18,6 @@ export function carryForwardCurrentCumulativeAtNow(
   aggregation: WindowAggregation,
   timeZone: string
 ): void {
-  if (aggregation === "hour") {
-    return;
-  }
   if (timeline.length === 0 || alignedValues.length !== timeline.length) {
     return;
   }
@@ -64,11 +62,10 @@ export function carryForwardCurrentCumulativeAtNow(
  * key mirrors {@link buildTimelineSlots}' anchoring: day/month slots are
  * calendar buckets in `timeZone`; week slots step wall-clock weeks from
  * `windowStartMs` (Luxon `plus({ weeks: 1 })` and `diff` both count wall-clock
- * weeks across DST — pinned against the real slot builder by
- * tests/unit/now-marker.test.ts). Hour aggregation has no carry-forward
- * ({@link carryForwardCurrentCumulativeAtNow} early-returns) and a missing
- * window start means carry-forward never runs — both take the constant key 0.
- * The value is not a slot index; only its change pattern is consumed.
+ * weeks across DST); hour slots (issue #87, generalized hourly) track the
+ * wall-clock hour. A missing window start means carry-forward never runs —
+ * constant key 0. The value is not a slot index; only its change pattern is
+ * consumed.
  */
 export function carryForwardNowSlotKey(
   aggregation: WindowAggregation,
@@ -76,11 +73,14 @@ export function carryForwardNowSlotKey(
   nowMs: number,
   timeZone: string
 ): number {
-  if (aggregation === "hour" || windowStartMs == null) {
+  if (windowStartMs == null) {
     return 0;
   }
   const zone = { zone: timeZone };
   const now = DateTime.fromMillis(nowMs, zone);
+  if (aggregation === "hour") {
+    return now.startOf("hour").toMillis();
+  }
   if (aggregation === "day") {
     return now.startOf("day").toMillis();
   }

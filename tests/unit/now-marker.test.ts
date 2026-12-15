@@ -120,20 +120,17 @@ describe("carryForwardNowSlotKey (issue #80 fast path)", () => {
     );
   });
 
-  it("hour aggregation: constant key (carry-forward never runs)", () => {
-    const start = DateTime.fromISO("2026-03-07T00:00:00", {
-      zone: "America/New_York"
-    });
-    for (let h = 0; h < 48; h++) {
-      expect(
-        carryForwardNowSlotKey(
-          "hour",
-          start.toMillis(),
-          start.toMillis() + h * HOUR_MS,
-          "America/New_York"
-        )
-      ).toBe(0);
-    }
+  it("hour aggregation: tracks slot flips across a DST spring-forward", () => {
+    // Issue #80 safety, hour grain: the key must flip with every hour slot —
+    // including across the 2026-03-08 spring-forward gap — so the fast path
+    // never serves a stale carried-forward value.
+    assertKeyFlipsWithSlot(
+      "hour",
+      "2026-03-07T00:00:00",
+      "2026-03-09T00:00:00",
+      "America/New_York",
+      HOUR_MS / 4
+    );
   });
 
   it("missing window start: constant key (carry-forward guard never passes)", () => {

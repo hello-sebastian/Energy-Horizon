@@ -522,7 +522,113 @@ describe("computeForecast", () => {
   });
 });
 
+describe("computeForecast — forecast_gap_handling knob (issue #87, FR-901-C/D)", () => {
+  const T0 = Date.UTC(2024, 0, 1);
+  // Reference: 16 daily buckets, raw 2 — long enough for the split at any
+  // cutoff below; same start as the current series (align offset 0).
+  const ref = makeCumulativeFromTimestamps(
+    Array.from({ length: 16 }, (_, i) => T0 + i * DAY_MS),
+    2
+  );
+
+  /**
+   * Appends gap-filled buckets in the data-layer's (d) shape: `rawValue: 0`,
+   * cumulative held flat, `filled: true` provenance (plan §3, types.ts).
+   */
+  function withFilledBuckets(
+    cur: CumulativeSeries,
+    count: number
+  ): CumulativeSeries {
+    const last = cur.points[cur.points.length - 1]!;
+    const held = last.value;
+    const filled = Array.from({ length: count }, (_, i) => ({
+      timestamp: last.timestamp + (i + 1) * DAY_MS,
+      value: held,
+      rawValue: 0,
+      filled: true
+    }));
+    return { ...cur, points: [...cur.points, ...filled], total: held };
+  }
+
+  it(`"zero": filled buckets count toward completedBuckets/pct — activation flips (FR-901-C)`, () => {
+    // 3 real points → completedBuckets = 2 < 3 → today's forecast is disabled.
+    const real = makeCumulativeFromTimestamps(
+      [T0, T0 + DAY_MS, T0 + 2 * DAY_MS],
+      2
+    );
+    // Keep-green baseline: the real-only series is disabled today.
+    expect(computeForecast(comparisonFrom(real, ref), 30).enabled).toBe(false);
+
+    // "zero": 5 points → completedBuckets = 4, pct = 4/30 ≈ 0.133 ≥ 0.05
+    // → the activation gate FR-901-C now passes; confidence stays "low"
+    // (pct < 0.2, FR-901-D).
+    const filledSeries = withFilledBuckets(real, 2);
+    const f = computeForecast(comparisonFrom(filledSeries, ref), 30, undefined, "zero");
+    expect(f.enabled).toBe(true);
+    expect(f.confidence).toBe("low");
+  });
+
+  it(`"zero": filled buckets count — confidence shifts medium → high (FR-901-D)`, () => {
+    // 8 real points → completedBuckets = 7, pct = 7/30 ≈ 0.233 → "medium"
+    // today (the keep-green baseline).
+    const real = makeCumulativeFromTimestamps(
+      Array.from({ length: 8 }, (_, i) => T0 + i * DAY_MS),
+      2
+    );
+    expect(computeForecast(comparisonFrom(real, ref), 30).confidence).toBe(
+      "medium"
+    );
+
+    // "zero": 13 points → completedBuckets = 12, pct = 0.4 → "high".
+    const filledSeries = withFilledBuckets(real, 5);
+    const f = computeForecast(comparisonFrom(filledSeries, ref), 30, undefined, "zero");
+    expect(f.enabled).toBe(true);
+    expect(f.confidence).toBe("high");
+  });
+
+  it(`"ignore": filled buckets excluded — today's forecast exactly (zero regression)`, () => {
+    const real = makeCumulativeFromTimestamps(
+      Array.from({ length: 8 }, (_, i) => T0 + i * DAY_MS),
+      2
+    );
+    const filledSeries = withFilledBuckets(real, 5);
+
+    // "ignore" excludes the filled buckets → the result is byte-identical to
+    // today's forecast over the real-only series (FR-901 zero regression).
+    const today = computeForecast(comparisonFrom(real, ref), 30);
+    const ignored = computeForecast(
+      comparisonFrom(filledSeries, ref),
+      30,
+      undefined,
+      "ignore"
+    );
+    expect(ignored).toEqual(today);
+    expect(ignored.confidence).toBe("medium");
+
+    // Same on the activation fixture: "ignore" keeps today's disabled result.
+    const real3 = makeCumulativeFromTimestamps(
+      [T0, T0 + DAY_MS, T0 + 2 * DAY_MS],
+      2
+    );
+    const filled3 = withFilledBuckets(real3, 2);
+    const ignored3 = computeForecast(
+      comparisonFrom(filled3, ref),
+      30,
+      undefined,
+      "ignore"
+    );
+    expect(ignored3).toEqual(computeForecast(comparisonFrom(real3, ref), 30));
+    expect(ignored3.enabled).toBe(false);
+    expect(ignored3.disabledReason).toBe("insufficient_buckets");
+  });
+});
+
 describe("computeSummary", () => {
+  // Issue #87 (d)/D5 deliberate re-pin (T-017): the reference read now comes
+  // from the comparison-moment anchor (the ≤-match/offset read is retired —
+  // anchor-less calls leave the reference fields undefined by design). For
+  // this fixture the containment read returns the same value the old read did:
+  // the moment (ts 1) falls in the last slot, whose reference point is ts 1.
   it("computes difference and percent when reference is available", () => {
     const current = makeSeries([10, 20]);
     const reference = makeSeries([5, 15]);
@@ -532,7 +638,11 @@ describe("computeSummary", () => {
       reference: reference.current
     };
 
-    const summary = computeSummary(series);
+    const summary = computeSummary(series, undefined, {
+      timeline: [0, 1],
+      comparisonMomentMs: 1,
+      referenceAlignStartMs: 0
+    });
 
     expect(summary.current_cumulative).toBe(20);
     expect(summary.reference_cumulative).toBe(15);
@@ -540,7 +650,12 @@ describe("computeSummary", () => {
     expect(summary.differencePercent).toBeCloseTo(33.33, 1);
   });
 
-  it("uses time-aligned reference cumulative when reference has fewer points than current", () => {
+  // Issue #87 (d)/D5 deliberate re-pin (T-017): a reference shorter than the
+  // comparison moment is a HOLE — the containment read returns undefined (the
+  // panel shows its placeholder, the delta segment is suppressed per D7). The
+  // pre-(d) ≤-match read returned the stale point from ts 1 (8) — exactly the
+  // stale-value glitch class #87 fixes.
+  it("reference hole at the comparison moment yields undefined (stale ≤-match retired)", () => {
     const current = makeSeries([5, 10, 15]);
     const reference = makeSeries([4, 8]);
 
@@ -549,20 +664,27 @@ describe("computeSummary", () => {
       reference: reference.current
     };
 
-    const summary = computeSummary(series);
+    const summary = computeSummary(series, undefined, {
+      timeline: [0, 1, 2],
+      comparisonMomentMs: 2,
+      referenceAlignStartMs: 0
+    });
 
     expect(summary.current_cumulative).toBe(15);
-    expect(summary.reference_cumulative).toBe(8);
-    expect(summary.difference).toBe(7);
-    expect(summary.differencePercent).toBeCloseTo(87.5, 1);
+    expect(summary.reference_cumulative).toBeUndefined();
+    expect(summary.difference).toBeUndefined();
+    expect(summary.differencePercent).toBeUndefined();
   });
 
-  // Late-start regression (bug: late-start-forecast-miscalc): the reference "to this day"
-  // must be read at the same calendar day as the current end, using the window-start offset.
-  it("late-start current: reference 'to this day' aligns by window start (alignOffsetMs)", () => {
+  // Late-start regression (bug: late-start-forecast-miscalc), re-pinned for
+  // issue #87 (d)/D5 (T-017): the alignOffset ≤-match read is retired;
+  // alignment is structural — the anchor carries the chart timeline
+  // (window-start anchored), the comparison moment and the reference window's
+  // align start, so a late-start current reads the reference at the same
+  // calendar day (Oct 25) without any offset arithmetic.
+  it("late-start current: the anchor's window-start alignment reads the reference 'to this day'", () => {
     const T_REF = Date.UTC(2025, 9, 1); // Oct 1 2025
     const T_CUR = Date.UTC(2026, 9, 1); // Oct 1 2026
-    const alignOffsetMs = T_CUR - T_REF; // window-start offset
 
     // Reference: 31 daily buckets from day 1, raw 1 each → cumulative 1..31.
     const refTs = Array.from({ length: 31 }, (_, i) => T_REF + i * DAY_MS);
@@ -580,16 +702,25 @@ describe("computeSummary", () => {
 
     const series = comparisonFrom(current, reference);
 
-    // Correct: window-start offset → reference read at Oct 25 (i=24) → cumulative 25.
-    const summary = computeSummary(series, alignOffsetMs);
+    // The chart timeline the production anchor carries: the window-0 grid
+    // (Oct 1..25), not the late-starting data timestamps.
+    const chartTimeline = Array.from({ length: 25 }, (_, i) => T_CUR + i * DAY_MS);
+    const summary = computeSummary(series, undefined, {
+      timeline: chartTimeline,
+      comparisonMomentMs: curTs[11]!,
+      referenceAlignStartMs: T_REF
+    });
+    // Slot of Oct 25 → reference Oct 25 (i=24) → cumulative 25 — the old
+    // offset read's "correct" value, now produced by the anchor, not arithmetic.
     expect(summary.current_cumulative).toBe(12);
     expect(summary.reference_cumulative).toBe(25);
     expect(summary.difference).toBe(-13);
     expect(summary.differencePercent).toBeCloseTo(-52, 1);
 
-    // Buggy (no offset): first-point offset drifts +13 days → reference read at i=11 → 12.
-    const summaryBuggy = computeSummary(series);
-    expect(summaryBuggy.reference_cumulative).toBe(12);
+    // The retired mechanism: anchor-less calls no longer produce a reference
+    // read at all (the old "buggy" no-offset read of 12 cannot happen).
+    const summaryAnchorless = computeSummary(series);
+    expect(summaryAnchorless.reference_cumulative).toBeUndefined();
   });
 });
 
@@ -784,13 +915,17 @@ describe("normalizePoints — change-first (issue #56 new month problem)", () =>
     expect(cum!.points[1]!.rawValue).toBe(8);
   });
 
+  // Issue #87 (d)/D5 deliberate re-pin (T-017): the #56 "new month problem"
+  // guarantee survives the anchor — zero buckets are preserved through the
+  // fill (rawValue 0, held cumulative), and the containment read finds the
+  // reference at the comparison moment (slot 2 → 2025-07-03 → 30). Anchor-less
+  // calls return undefined by design (the ≤-match read is retired).
   it("fresh period (all-zero current) yields 0 / -100% in computeSummary, not undefined", () => {
     // The "new month problem": at the start of a new period the current series is all
     // zeros. With zero buckets preserved, computeSummary must produce a real comparison
     // (0 so far, -100% vs reference) instead of `reference_cumulative = undefined`.
     const T_CUR = Date.UTC(2026, 6, 1); // Jul 1 2026
     const T_REF = Date.UTC(2025, 6, 1); // Jul 1 2025
-    const alignOffsetMs = T_CUR - T_REF; // window-start offset
 
     // Current: 3 daily buckets, all zero consumption so far.
     const curTs = [T_CUR, T_CUR + DAY_MS, T_CUR + 2 * DAY_MS];
@@ -801,7 +936,11 @@ describe("normalizePoints — change-first (issue #56 new month problem)", () =>
     const reference = makeCumulativeFromTimestampsRaws(refTs, [10, 10, 10]);
 
     const series = comparisonFrom(current, reference);
-    const summary = computeSummary(series, alignOffsetMs);
+    const summary = computeSummary(series, undefined, {
+      timeline: curTs,
+      comparisonMomentMs: curTs[2]!,
+      referenceAlignStartMs: T_REF
+    });
 
     expect(summary.current_cumulative).toBe(0);
     expect(summary.reference_cumulative).toBe(30);

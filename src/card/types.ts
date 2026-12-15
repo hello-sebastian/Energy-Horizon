@@ -77,6 +77,13 @@ export interface CardConfig {
   show_forecast?: boolean;
   /** Alias for `show_forecast` (same meaning). Prefer `show_forecast` in docs. */
   forecast?: boolean;
+  /**
+   * How gap-filled buckets (issue #87 carry-forward fill) affect the forecast
+   * (FR-901-C/D): `"zero"` (default) counts them toward `completedBuckets`/
+   * `pct` (activation + confidence bands); `"ignore"` excludes them (pre-#87
+   * math). Set by the card when omitted or invalid → `"zero"`.
+   */
+  forecast_gap_handling?: "zero" | "ignore";
   precision?: number;
   debug?: boolean;
   language?: string;
@@ -229,6 +236,12 @@ export interface TimeSeriesPoint {
   value: number;
   rawValue?: number;
   label?: string;
+  /**
+   * Provenance (issue #87, solution (d), D2): `true` when the point was
+   * produced by the data-layer carry-forward fill (`gap-fill.ts`) — `rawValue`
+   * 0, cumulative held flat. Absent/`false` = real LTS data.
+   */
+  filled?: boolean;
 }
 
 export interface CumulativeSeries {
@@ -467,14 +480,6 @@ export interface ChartRendererConfig {
   chartTrend?: Trend;
   /** Interpretation semantics for delta-at-today segment color (903). */
   chartSemanticOutcome?: SemanticOutcome;
-  /**
-   * The reference cumulative shown in the "TO THIS DAY" reference panel
-   * (`summary.reference_cumulative`). When set, the tooltip reference row and the
-   * delta-at-today segment use this value at the today slot so they always match the
-   * panel, regardless of whether the current series includes today's point (bug:
-   * tooltip-reference-mismatch).
-   */
-  panelReferenceCumulative?: number;
   /**
    * Multi-window comparison: omit calendar year on default X-axis / tooltip (YoY, MoY).
    * Forced `x_axis_format` / `tooltip_format` overrides adaptive behavior.

@@ -1,4 +1,4 @@
-import { referenceCumulativeAtAlignedCurrentEnd } from "./timeline";
+import { referenceCumulativeAtComparisonMoment } from "./timeline";
 import type {
   ComparisonSeries,
   CumulativeSeries,
@@ -187,20 +187,38 @@ function toCumulativeSeries(
   };
 }
 
+/**
+ * Panel summary (issue #87 solution (d)): the reference anchor is the
+ * containment read at the comparison moment — the same rule and
+ * bucket-boundary source as the renderer's today marker — so panel and
+ * chart agree by construction. `anchor` absent (direct unit-test callers)
+ * or a reference hole at the moment → the reference fields stay
+ * `undefined` and the panel degrades to its placeholder.
+ *
+ * `_alignOffsetMs` is kept positionally but unused: the ≤-match rule it fed
+ * drifted weeks early on stale/skewed data (the #87 root cause) and is
+ * retired with {@link referenceCumulativeAtComparisonMoment}.
+ */
 export function computeSummary(
   series: ComparisonSeries,
-  alignOffsetMs?: number
+  _alignOffsetMs?: number,
+  anchor?: {
+    timeline: number[];
+    comparisonMomentMs: number;
+    referenceAlignStartMs: number;
+  }
 ): SummaryStats {
   const currentPoints = series.current.points;
   const current_cumulative =
     currentPoints[currentPoints.length - 1]?.value ?? 0;
 
   let reference_cumulative: number | undefined;
-  if (series.reference?.points?.length) {
-    reference_cumulative = referenceCumulativeAtAlignedCurrentEnd(
-      currentPoints,
+  if (anchor && series.reference?.points?.length) {
+    reference_cumulative = referenceCumulativeAtComparisonMoment(
       series.reference.points,
-      alignOffsetMs
+      anchor.timeline,
+      anchor.comparisonMomentMs,
+      anchor.referenceAlignStartMs
     );
   }
 
@@ -232,7 +250,8 @@ export function fullReferenceWindowRawTotal(points: TimeSeriesPoint[]): number {
 export function computeForecast(
   series: ComparisonSeries,
   periodTotalBuckets: number,
-  alignOffsetMs?: number
+  alignOffsetMs?: number,
+  forecastGapHandling?: "zero" | "ignore"
 ): ForecastStats {
   const disabled = (
     unit: string,
@@ -244,7 +263,13 @@ export function computeForecast(
     disabledReason
   });
 
-  const currentPoints = series.current.points;
+  // Issue #87 (FR-901-C/D): `"ignore"` excludes the carry-forward fill from
+  // today's math — the pre-(d) computation; `"zero"` (default) counts filled
+  // buckets as real (flat cumulative, rawValue 0) toward completedBuckets/pct.
+  const currentPoints =
+    forecastGapHandling === "ignore"
+      ? series.current.points.filter((p) => p.filled !== true)
+      : series.current.points;
   const unit = series.current.unit;
 
   // Guard 1 (wymagany skończony periodTotalBuckets > 0 — kontrakt computeForecast)

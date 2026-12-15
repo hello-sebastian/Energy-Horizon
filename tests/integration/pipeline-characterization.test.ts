@@ -18,6 +18,12 @@
  * **Do not edit the expected values** while refactoring — a red test here
  * means the refactor changed behavior and must stop (spec R1 / plan W2 gate).
  *
+ * Issue #87 (d) / plan D5 supersedes the FR-019 freeze within (d)'s scope:
+ * A/E/F were **deliberately re-pinned** (T-017) where the comparison-moment
+ * containment read changes the summary/textSummary values — each re-pin
+ * carries a justification comment. Fixtures, clock, projection and scenario
+ * structure are unchanged.
+ *
  * Key-presence semantics are pinned via the sorted `keys` array: the
  * production ready state carries the four `preview*` keys (present with
  * `undefined` values at shift 0), while the demo and picker states do not.
@@ -341,11 +347,18 @@ const SIMPLE_READY_KEYS = [
 const A = {
   status: "ready",
   keys: READY_KEYS,
+  // Issue #87 (d)/D5 deliberate re-pin (T-017): the reference read moved from
+  // the ≤-match (reference point aligned to the last current point → 2025-11-16
+  // → 640) to the comparison-moment containment read: Nov 16 12:00 falls in the
+  // weekly slot [Nov 12, Nov 19) → the reference point at the slot start
+  // (2025-11-12, cumulative 2 × 316 = 632). difference = 640 − 632 = 8;
+  // differencePercent = 8/632 × 100. Series/forecast unchanged: the daily
+  // current points cover every weekly slot up to the moment → no fill.
   summary: {
     current_cumulative: 640,
-    reference_cumulative: 640,
-    difference: 0,
-    differencePercent: 0,
+    reference_cumulative: 632,
+    difference: 8,
+    differencePercent: 1.2658227848101267,
     unit: "kWh"
   },
   forecast: {
@@ -355,7 +368,7 @@ const A = {
     confidence: "high",
     unit: "kWh"
   },
-  textSummary: { trend: "similar", diffValue: 0, unit: "kWh" },
+  textSummary: { trend: "higher", diffValue: 8, unit: "kWh" },
   period: PERIOD_YOY,
   series: REAL_SERIES,
   chartTime: CHART_TIME_YOY,
@@ -411,11 +424,15 @@ const D = {
 const E = {
   status: "ready",
   keys: SIMPLE_READY_KEYS,
+  // Issue #87 (d)/D5 deliberate re-pin (T-017): same mechanism as A — the
+  // picker real-data swap carries the same two-window fixture, so the
+  // comparison-moment containment read shifts the summary the same way
+  // (reference slot-start 2025-11-12 → 632; difference 8; 8/632 × 100).
   summary: {
     current_cumulative: 640,
-    reference_cumulative: 640,
-    difference: 0,
-    differencePercent: 0,
+    reference_cumulative: 632,
+    difference: 8,
+    differencePercent: 1.2658227848101267,
     unit: "kWh"
   },
   forecast: {
@@ -425,7 +442,7 @@ const E = {
     confidence: "high",
     unit: "kWh"
   },
-  textSummary: { trend: "similar", diffValue: 0, unit: "kWh" },
+  textSummary: { trend: "higher", diffValue: 8, unit: "kWh" },
   period: PERIOD_YOY,
   series: REAL_SERIES,
   chartTime: CHART_TIME_YOY,
@@ -436,11 +453,17 @@ const E = {
 const F = {
   status: "ready",
   keys: READY_KEYS,
+  // Issue #87 (d)/D5 deliberate re-pin (T-017): same mechanism as A — the
+  // production preview snapshot's summary carries the comparison-moment
+  // containment read (reference slot-start 2025-11-12 → 632; difference 8;
+  // 8/632 × 100). The preview series itself is unchanged: the shifted 2025
+  // snapshot has a daily point in every weekly slot up to its comparison
+  // moment (preview-window end) → no fill points.
   summary: {
     current_cumulative: 640,
-    reference_cumulative: 640,
-    difference: 0,
-    differencePercent: 0,
+    reference_cumulative: 632,
+    difference: 8,
+    differencePercent: 1.2658227848101267,
     unit: "kWh"
   },
   forecast: {
@@ -450,7 +473,7 @@ const F = {
     confidence: "high",
     unit: "kWh"
   },
-  textSummary: { trend: "similar", diffValue: 0, unit: "kWh" },
+  textSummary: { trend: "higher", diffValue: 8, unit: "kWh" },
   period: PERIOD_YOY,
   series: REAL_SERIES,
   chartTime: CHART_TIME_YOY,

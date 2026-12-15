@@ -764,7 +764,7 @@ describe('EChartsRenderer', () => {
         }).format(v);
       }
 
-      it("tooltip at today slot: reference row = panel reference cumulative, forecast row omitted", () => {
+      it("tooltip at today slot: reference row = today-slot reference value, forecast row omitted", () => {
         vi.useFakeTimers();
         const day0 = Date.UTC(2026, 0, 1);
         const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * dayMs);
@@ -776,7 +776,7 @@ describe('EChartsRenderer', () => {
         renderer.update(
           buildYoYSeries(day0),
           fullTimeline,
-          buildTodayConfig(day0, { panelReferenceCumulative: 25 }),
+          buildTodayConfig(day0),
           { current: "Current", reference: "Reference" }
         );
 
@@ -791,9 +791,10 @@ describe('EChartsRenderer', () => {
 
         // Current row (carry-forward) present.
         expect(html).toContain(`${fmt1(30)} kWh`);
-        // Reference row uses the PREVIOUS slot value (25), not the today-slot value (35).
-        expect(html).toContain(`${fmt1(25)} kWh`);
-        expect(html).not.toContain(`${fmt1(35)} kWh`);
+        // Reference row reads the today-slot reference value (35): the tooltip
+        // and the panel share the single comparison moment.
+        expect(html).toContain(`${fmt1(35)} kWh`);
+        expect(html).not.toContain(`${fmt1(25)} kWh`);
         // Forecast row omitted at the today slot → exactly two rows.
         const rows = html.match(/class="tooltip-row"/g);
         expect(rows?.length ?? 0).toBe(2);
@@ -836,7 +837,7 @@ describe('EChartsRenderer', () => {
         document.body.removeChild(container);
       });
 
-      it("tooltip at today slot: falls back to the item value when the panel reference is unavailable", () => {
+      it("tooltip at today slot: reference row = today-slot reference read (slot-0 item value)", () => {
         vi.useFakeTimers();
         const day0 = Date.UTC(2026, 0, 1);
         const fullTimeline = Array.from({ length: 3 }, (_, i) => day0 + i * dayMs);
@@ -877,7 +878,8 @@ describe('EChartsRenderer', () => {
         const option = captureOption(renderer);
         const formatter = option.tooltip.formatter as (params: unknown) => string;
 
-        // todaySlotIndex = 0 → no previous slot; reference row uses the item's own value (5).
+        // todaySlotIndex = 0 → the reference row shows the today-slot reference
+        // read; at slot 0 that is the item's own value (5).
         const html = formatter([
           { axisValue: 0, dataIndex: 0, seriesName: "Reference", data: [0, 5] }
         ]);
@@ -887,7 +889,7 @@ describe('EChartsRenderer', () => {
         document.body.removeChild(container);
       });
 
-      it("delta segment at today slot uses the panel reference cumulative; reference dot stays on the line", () => {
+      it("delta segment at today slot bridges the current and reference dots; reference dot stays on the line", () => {
         vi.useFakeTimers();
         const day0 = Date.UTC(2026, 0, 1);
         const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * dayMs);
@@ -899,7 +901,7 @@ describe('EChartsRenderer', () => {
         renderer.update(
           buildYoYSeries(day0),
           fullTimeline,
-          buildTodayConfig(day0, { panelReferenceCumulative: 25 }),
+          buildTodayConfig(day0),
           { current: "Current", reference: "Reference" }
         );
 
@@ -918,8 +920,8 @@ describe('EChartsRenderer', () => {
           | undefined;
         expect(deltaSegment).toBeDefined();
         const coords = (deltaSegment ?? []).map((p) => p.coord);
-        // Reference endpoint = previous slot value (25), current endpoint = 30.
-        expect(coords).toEqual([[3, 25], [3, 30]]);
+        // The segment bridges the two dots at the today slot: current 30 → reference 35.
+        expect(coords).toEqual([[3, 30], [3, 35]]);
 
         // Reference dot stays on the line at the today-slot value (35).
         const refDot = reference?.markPoint?.data?.[0];
@@ -929,7 +931,7 @@ describe('EChartsRenderer', () => {
         document.body.removeChild(container);
       });
 
-      it("MoM: current includes today's point → tooltip reference = panel reference (today-slot value)", () => {
+      it("MoM: current includes today's point → tooltip reference = today-slot reference value", () => {
         vi.useFakeTimers();
         const day0 = Date.UTC(2026, 8, 1); // Sep 1
         const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * dayMs);
@@ -939,7 +941,7 @@ describe('EChartsRenderer', () => {
         document.body.appendChild(container);
         const renderer = new EChartsRenderer(container);
         // MoM-like: the current series HAS a point at the today slot (slot 3), so the
-        // panel reference aligns to the today slot (35), not the previous slot (25).
+        // today-slot reference read is 35, not the previous slot (25).
         const series: ComparisonSeries = {
           current: {
             points: [
@@ -970,7 +972,7 @@ describe('EChartsRenderer', () => {
         renderer.update(
           series,
           fullTimeline,
-          buildTodayConfig(day0, { panelReferenceCumulative: 35 }),
+          buildTodayConfig(day0),
           { current: "Current", reference: "Reference" }
         );
 
@@ -984,7 +986,7 @@ describe('EChartsRenderer', () => {
 
         // Current row present.
         expect(html).toContain(`${fmt1(40)} kWh`);
-        // Reference row = panel reference (35, the today-slot value), NOT the previous slot (25).
+        // Reference row = the today-slot reference value (35), NOT the previous slot (25).
         expect(html).toContain(`${fmt1(35)} kWh`);
         expect(html).not.toContain(`${fmt1(25)} kWh`);
 
@@ -3208,7 +3210,7 @@ describe('EChartsRenderer', () => {
       document.body.removeChild(container);
     });
 
-    it("hour aggregation: carry-forward never runs, so the constant key keeps skipping across hour boundaries", () => {
+    it("hour aggregation: crossing the now-slot boundary re-renders (carry-forward runs hourly)", () => {
       vi.useFakeTimers();
       const container = document.createElement("div");
       document.body.appendChild(container);
@@ -3240,12 +3242,12 @@ describe('EChartsRenderer', () => {
       expect(setOptionMock).toHaveBeenCalledTimes(1);
       setOptionMock.mockClear();
 
-      // An hour later: carry-forward early-returns for hour aggregation, so
-      // the aligned values cannot depend on "now" — the constant key keeps
-      // the fast path skipping instead of forcing a full pass every hour.
+      // An hour later: the now-slot key flips at the hour boundary, so the
+      // fast path forces a full pass — carry-forward now runs for hour
+      // aggregation and fills the empty slot 3, changing the rendered values.
       vi.setSystemTime(day0 + 3 * HOUR_MS);
       renderer.update(series, timeline, cfg, labels);
-      expect(setOptionMock).toHaveBeenCalledTimes(0);
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
 
       renderer.destroy();
       document.body.removeChild(container);

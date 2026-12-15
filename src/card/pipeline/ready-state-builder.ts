@@ -27,6 +27,7 @@ import type {
 import type { LocalizeFunction, ResolvedLocale } from "../localize";
 import {
   buildChartTimeline,
+  buildTimelineSlots,
   firstTailAxisLabelIndex
 } from "../timeline";
 import {
@@ -34,6 +35,7 @@ import {
   computeSummary,
   computeTextSummary
 } from "../ha-api";
+import { fillGapsCarryForward } from "./gap-fill";
 import { pickAutoAggregation } from "../axis";
 import {
   comparisonPeriodFromResolvedWindows,
@@ -75,6 +77,20 @@ export interface ChartTimeline {
  */
 export interface ReadyStateOptions {
   rawUnit: string;
+  /**
+   * The load instant (issue #87 solution (d)): `comparisonMoment =
+   * min(now, endOfWindow0)` — the slot the panel anchor reads and the fill
+   * range extends to. Required: every path has an instant in scope (the
+   * picker's real-data upgrade threads its session's `now`, never a fresh
+   * `new Date()`, so the swap stays axis-identical with the demo state).
+   */
+  now: Date;
+  /**
+   * Forecast gap handling (issue #87, FR-901-C/D): `"zero"` (default) counts
+   * carry-forward-filled buckets toward the forecast; `"ignore"` excludes them
+   * (pre-#87 math). Threaded from the `forecast_gap_handling` config key (T-014).
+   */
+  forecastGapHandling?: "zero" | "ignore";
   patchUnit?: string;
   forcePrefix?: ForcePrefix;
   preview?: {
@@ -185,7 +201,7 @@ export function assembleComparisonSeries(
 }
 
 /**
- * The single ready-state pipeline (TD-2 / FR-002): unit scaling →
+ * The single ready-state pipeline (TD-2 / FR-002): gap fill → unit scaling →
  * `computeSummary` → `computeForecast` → unit patching → `computeTextSummary`
  * → comparison period → state assembly, for **every** state variant the paths
  * can produce — no happy-path-only builder:
@@ -225,15 +241,51 @@ export function buildReadyState(
       ? alignStart0 - alignStart1
       : undefined;
 
-  const scaledSeries = applyUnitScalingToSeries(series, opts.rawUnit, {
+  // Issue #87 (solution (d)): one comparison moment — min(now, endOfWindow0) —
+  // the open bucket the panel anchor reads and the fill range extends to.
+  const window0EndMs = windows[0]?.end.getTime() ?? opts.now.getTime();
+  const comparisonMomentMs = Math.min(opts.now.getTime(), window0EndMs);
+
+  // Data-layer carry-forward fill (brief §4.1/§4.2): closes interior LTS
+  // holes and the open bucket up to the comparison moment, BEFORE unit
+  // scaling (scaling spreads the `filled` flag through; 0 × factor = 0 —
+  // brief §12-Q2). Empty windows → empty timeline → the fill no-ops.
+  const filledSeries: ComparisonSeries = {
+    ...series,
+    current: {
+      ...series.current,
+      points: fillGapsCarryForward(
+        series.current.points,
+        chartTime.timeline,
+        comparisonMomentMs,
+        window0EndMs
+      )
+    }
+  };
+
+  const scaledSeries = applyUnitScalingToSeries(filledSeries, opts.rawUnit, {
     force_prefix: opts.forcePrefix
   });
 
-  const summary = computeSummary(scaledSeries, alignOffsetMs);
+  // The anchor inputs the containment read needs (decision D1): the shared
+  // bucket-boundary source, the comparison moment, and the reference window's
+  // align start. A single window has no reference series, so the anchor is
+  // inert there (computeSummary skips the reference read).
+  const anchor =
+    alignStart1 != null
+      ? {
+          timeline: chartTime.timeline,
+          comparisonMomentMs,
+          referenceAlignStartMs: alignStart1
+        }
+      : undefined;
+
+  const summary = computeSummary(scaledSeries, alignOffsetMs, anchor);
   const forecast = computeForecast(
     scaledSeries,
     chartTime.forecastPeriodBuckets,
-    alignOffsetMs
+    alignOffsetMs,
+    opts.forecastGapHandling
   );
 
   const patchUnit = opts.patchUnit ?? opts.rawUnit;
@@ -264,9 +316,35 @@ export function buildReadyState(
     chartTime: ctx
   };
   if (opts.preview) {
+    // Preview parity (brief §4.4): the shifted snapshot carries the same
+    // fill, on a grid derived from the PREVIEW window — not the preview
+    // chartTime axis (which spans the reference window). The preview series
+    // is already unit-scaled upstream, so the fill runs as-is (the `filled`
+    // flag survives; 0 × factor = 0).
+    let previewSeries = opts.preview.series;
+    const previewWindow0 = opts.preview.windows?.[0];
+    if (previewSeries && previewWindow0) {
+      previewSeries = {
+        ...previewSeries,
+        current: {
+          ...previewSeries.current,
+          points: fillGapsCarryForward(
+            previewSeries.current.points,
+            buildTimelineSlots(
+              previewWindow0.start,
+              previewWindow0.end,
+              previewWindow0.aggregation,
+              resolved.timeZone
+            ),
+            Math.min(opts.now.getTime(), previewWindow0.end.getTime()),
+            previewWindow0.end.getTime()
+          )
+        }
+      };
+    }
     state.preview = {
       shift: opts.preview.shift,
-      series: opts.preview.series,
+      series: previewSeries,
       windows: opts.preview.windows,
       chartTime: opts.preview.chartTime
     };

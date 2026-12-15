@@ -243,7 +243,10 @@ describe("buildRendererConfig", () => {
     expect(host.interpretationSemantics).toHaveBeenCalledTimes(1);
     expect(rc.currentWindowStartMs).toBe(Date.UTC(2025, 0, 1));
     expect(rc.windowAlignStartsMs?.length).toBe(2);
-    expect(rc.panelReferenceCumulative).toBeTypeOf("number");
+    // Issue #87 (solution d): the panel→renderer sync field is retired — panel,
+    // dot and segment agree structurally via the shared comparison moment, so
+    // there is no DTO channel left to drift.
+    expect("panelReferenceCumulative" in rc).toBe(false);
     expect(rc.mergedDurationMs).toBe(YEAR_MS);
   });
 

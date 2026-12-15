@@ -225,7 +225,6 @@ export function buildRendererConfig(
     showForecast: isForecastLineVisible(config) && !singleWindow,
     showReferenceComparison: !singleWindow && series.reference != null,
     forecastTotal: state.forecast.forecast_total,
-    panelReferenceCumulative: state.summary.reference_cumulative,
     unit: displayUnit,
     periodLabel,
     referencePeriodStart: period.reference_start.getTime(),
