@@ -74,6 +74,7 @@ Target types: `CardConfig` / `CardConfigInput` in [`src/card/types.ts`](src/card
 | `time_window` | object | — | Overrides preset template fields; see [dedicated section](#custom-windows-time_window). |
 | `period_offset` | number | `-1` | Reference year shift in legacy YoY / MoY presets (years relative to current). |
 | `aggregation` | `hour` \| `day` \| `week` \| `month` | see [aggregation](#aggregation-aggregation-and-automatic-selection) | LTS step; merged with preset / `time_window`. |
+| `forecast_gap_handling` | `zero` \| `ignore` | `zero` | How filled (carry-forward) data-gap buckets participate in the forecast: `zero` counts them (flat, zero consumption); `ignore` excludes them from the forecast computation. Invalid → `zero` (console note with `debug`). Forecast-only scope — chart, panels, and tooltip render filled buckets identically in both modes. Editor: Time windows → **Forecast** subsection. |
 | `show_forecast` | boolean | `true` (line on when forecast is computed) | Explicit `false` turns off the forecast **line on the chart** only. The **Forecast \| Total** panel is independent (see `show_forecast_total_panel`). |
 | `forecast` | boolean | — | **Alias** for `show_forecast` (merged in `setConfig`). |
 | `precision` | number | **`2`** | Decimal places in UI numbers (implementation: `?? 2`). |
@@ -313,7 +314,7 @@ Since **v1.2.0** the visual editor covers the **full configuration surface** —
 | Section | Keys |
 |---------|------|
 | **General** | `entity`, `show_title` + `title`, `show_icon` + `icon`, `interpretation` + `neutral_threshold`, `aggregation` |
-| **Time windows** | `comparison_preset`; **Custom settings** subsection: `time_window.anchor` / `duration` / `step` / `count` / `offset` (custom preset only) |
+| **Time windows** | `comparison_preset`; **Custom settings** subsection: `time_window.anchor` / `duration` / `step` / `count` / `offset` (custom preset only); **Forecast** subsection: `forecast_gap_handling` |
 | **Panels** | `show_comparison_summary`, `show_chart` (always-on, disabled — the chart is always shown), `show_forecast_total_panel`, `show_narrative_comment` |
 | **Formatting & Localization** | `language`; **Unit** subsection: `force_prefix`, `number_format`, `precision`; **Dates** subsection: `x_axis_format`, `tooltip_format` |
 | **Chart settings** | `show_forecast`, `connect_nulls`, `show_legend`, `show_preview_controls` |

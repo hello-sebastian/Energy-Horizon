@@ -86,7 +86,7 @@ A descriptor may override `emit` explicitly.
 
 ## Full v1.2.0 field inventory (FR-908-D coverage)
 
-32 config-backed fields + 1 UX-only dummy (`show_chart`).
+36 config-backed fields + 1 UX-only dummy (`show_chart`).
 
 | key | section | subsection | control | default | required | visibleWhen | notes |
 |---|---|---|---|---|---|---|---|
@@ -104,6 +104,7 @@ A descriptor may override `emit` explicitly.
 | `time_window.step` | time | Custom settings | text | `1y` | no | preset = `custom` | helper |
 | `time_window.count` | time | Custom settings | number | `2` | no | preset = `custom` | helper |
 | `time_window.offset` | time | Custom settings | text | — | no | preset = `custom` | helper |
+| `forecast_gap_handling` | time | Forecast | select(2) | `zero` | no | — | helper |
 | `show_comparison_summary` | panels | — | boolean | `true` | no | — | — |
 | `show_chart` | panels | — | boolean | `true` | no | — | **dummy** (always ON + disabled) |
 | `show_forecast_total_panel` | panels | — | boolean | `true` | no | — | — |
@@ -133,4 +134,4 @@ A descriptor may override `emit` explicitly.
 - `forecast` — legacy alias; normalized to `show_forecast` (FR-908-V).
 - `period_offset` — YAML-only legacy value; managed at the config level by the preset switch (standard→`custom` removes it; `custom`→standard restores `period_offset: -1`) but never rendered as a control.
 
-**Coverage check**: every user-configurable v1.1.0 YAML parameter appears exactly once (SC-908-1), except `period_offset`, which is intentionally YAML-only. Defaults match the v1.1.0 card (spec Assumptions).
+**Coverage check**: every user-configurable YAML parameter appears exactly once (SC-908-1), except `period_offset`, which is intentionally YAML-only. Defaults match the v1.1.0 card (spec Assumptions); `forecast_gap_handling` defaults to `zero` (FR-904-Q).

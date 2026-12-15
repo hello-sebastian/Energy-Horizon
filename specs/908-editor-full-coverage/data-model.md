@@ -72,7 +72,7 @@ interface FieldDescriptor {
 - `required` is `true` only for `entity`; all others optional (FR-908-R).
 - `visibleWhen`/`disabledWhen` are pure predicates over `CardConfig` (no side effects, no I/O).
 - `labelKey` MUST exist in all five shipped dictionaries (SC-908-7).
-- `helperKey` (when set) MUST be an i18n key present in all five dictionaries (SC-908-7). The render loop renders a `.field-helper` element below the control with `localize(helperKey)`; fields without `helperKey` render no helper. In v1.2.0 exactly ten fields set it: `neutral_threshold`, `aggregation`, `time_window.anchor`, `time_window.duration`, `time_window.step`, `time_window.count`, `time_window.offset`, `precision`, `x_axis_format`, `tooltip_format` (FR-908-AB).
+- `helperKey` (when set) MUST be an i18n key present in all five dictionaries (SC-908-7). The render loop renders a `.field-helper` element below the control with `localize(helperKey)`; fields without `helperKey` render no helper. Exactly eleven fields set it: `neutral_threshold`, `aggregation`, `time_window.anchor`, `time_window.duration`, `time_window.step`, `time_window.count`, `time_window.offset`, `forecast_gap_handling`, `precision`, `x_axis_format`, `tooltip_format` (FR-908-AB).
 - `inlineWith` MUST reference a field in the same section; in v1.2.0 it is set for `show_title` (`title`), `show_icon` (`icon`), and `interpretation` (`neutral_threshold`) (FR-908-Z).
 - `subsection` (when set) MUST be an i18n key present in all five dictionaries (SC-908-7). The render loop emits a subsection header the first time a visible field with that `subsection` value appears, and again whenever the value changes; a subsection with no visible fields emits no header.
 - `dummy` fields are rendered as a permanently ON + disabled control with no change handler; `_applyFieldChange` returns early for them, so they are never written to the config. In v1.2.0 the only dummy is `show_chart` (the chart is always shown; the control documents that there is no per-card toggle).
@@ -88,12 +88,12 @@ The single source of truth for what the editor renders and where. The render loo
 
 ### Field → Section map (FR-908-D coverage, FR-908-F membership)
 
-35 config-backed fields + 1 UX-only dummy (`show_chart`). Subsections are marked with `▸`.
+36 config-backed fields + 1 UX-only dummy (`show_chart`). Subsections are marked with `▸`.
 
 | Section | Fields (YAML key → control) |
 |---|---|
 | **S1 General** (expanded) | `entity`→entity(sensor, required) · `show_title`→boolean (inline with `title`) · `title`→text · `show_icon`→boolean (inline with `icon`) · `icon`→icon · `interpretation`→select(2) (inline with `neutral_threshold`) · `neutral_threshold`→number (suffix `%`) · `aggregation`→select(5) |
-| **S2 Time windows** (expanded) | `comparison_preset`→select(4) · ▸ *Custom settings*: `time_window.anchor`→select(6) · `time_window.duration`→text · `time_window.step`→text · `time_window.count`→number · `time_window.offset`→text (all `time_window.*` visibleWhen: preset=custom) |
+| **S2 Time windows** (expanded) | `comparison_preset`→select(4) · ▸ *Custom settings*: `time_window.anchor`→select(6) · `time_window.duration`→text · `time_window.step`→text · `time_window.count`→number · `time_window.offset`→text (all `time_window.*` visibleWhen: preset=custom) · ▸ *Forecast*: `forecast_gap_handling`→select(2) |
 | **S3 Panels** | `show_comparison_summary`→boolean · `show_chart`→boolean (**dummy**, always ON + disabled) · `show_forecast_total_panel`→boolean · `show_narrative_comment`→boolean |
 | **S4 Formatting & Localization** | `language`→select(5) · ▸ *Unit*: `force_prefix`→select(8) · `number_format`→select(4) · `precision`→number · ▸ *Dates*: `x_axis_format`→text · `tooltip_format`→text |
 | **S5 Chart settings** | `show_forecast`→boolean · `connect_nulls`→boolean · `show_legend`→boolean · `show_preview_controls`→boolean |
@@ -110,6 +110,7 @@ The single source of truth for what the editor renders and where. The render loo
 - `force_prefix`: `auto`, `none`, `G`, `M`, `k`, `m`, `µ`, `` (empty = adaptive) — mirrors the v1.1.0 editor options.
 - `number_format`: `system`, `comma`, `decimal`, `language`.
 - `time_window.anchor`: `start_of_year`, `start_of_month`, `start_of_week`, `start_of_day`, `start_of_hour`, `now`.
+- `forecast_gap_handling`: `zero`, `ignore`.
 
 **NOT fields** (handled by normalization, FR-908-I/V): deprecated `comparison_mode`, legacy `forecast` alias. **Fixed** (never editable): `type`.
 

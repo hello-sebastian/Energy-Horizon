@@ -41,6 +41,10 @@ Window-size changes (e.g., switching a month window to a year window) are explic
 
 - Q: In preview mode the two shifted series are too pale and too close to each other to read comfortably — the leading (shifted current) line should stand out as the dominant preview series, and the shifted reference line should be slightly de-emphasized while staying clearly distinguishable from the leading line and from the chart's grid lines. How are the preview series toned? (FR-018, US3) → A: The preview series form a consistent lightness ramp from three theme text tones: the shifted current in the theme's strongest text tone (`--primary-text-color` — the brightest gray in the dark scheme, the strongest dark tone in the light scheme) at full line strength, and the shifted reference in the theme's disabled-text tone (`--disabled-text-color`) at a fixed, reduced line opacity. The fixed opacity multiplier de-emphasizes the reference line toward the theme background in both the dark and the light scheme (inversely, automatically), keeping it clearly above the grid lines (`--divider-color`). This follows the card's existing de-emphasis pattern — theme token for color plus a fixed numeric `lineStyle.opacity` (no hardcoded colors), as already used for the context series. The shifted current still MUST NOT use the current series' color (FR-018 unchanged).
 
+### Session 2026-12-14
+
+- Q: Does the preview render data gaps (LTS holes, meter-reset weeks) in the shifted window identically to the live view? (FR-014, FR-018) → A: Yes — the preview renders gaps identically to the live view: the same carry-forward fill applies to the shifted series (fill semantics are defined solely by `900-time-model-windows`, "Now" marker and carry-forward — single source of truth, not redefined here). FR-018/FR-019/FR-021 are unchanged by this: only now-anchored elements (today marker, delta segment, forecast line) stay disabled in preview (`todaySlotIndex = −1`). (Issue #87 decision-ledger entry, owner-confirmed.)
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 — Step through past periods without touching the config (Priority: P1)

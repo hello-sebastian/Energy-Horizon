@@ -5,6 +5,15 @@ All notable changes to the Energy Horizon card are recorded in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **`forecast_gap_handling` — how filled data gaps count toward the forecast (issue #87):** a new optional key controlling whether carry-forward-filled buckets participate in the forecast computation. `"zero"` (default) counts each filled bucket as a completed bucket with zero consumption; `"ignore"` excludes filled buckets from the forecast computation. Invalid values fall back to `"zero"` (console note with `debug` on). Forecast-only scope — the chart, panels, and tooltip render filled buckets identically in both modes. Exposed in the visual editor under **Time windows → Forecast**, with a short explainer below the control. See [#87](https://github.com/hello-sebastian/Energy-Horizon/issues/87).
+
+### Fixed
+
+- **"TO THIS DAY" panel, delta segment, and tooltip now agree (issue #87):** the summary panel's "TO THIS DAY" reference was computed from the aligned window end, while the chart's delta segment and the tooltip read the today slot's reference value — when the current window's data ended before the window end (LTS gap, HA downtime, meter-reset week), the two reads diverged and the delta line appeared to jump away from the panel number it should explain. All surfaces — panel, delta segment, tooltip, and the today-slot dot — now derive from one shared comparison moment (min of now and window 0's end) through the same containment read, so they agree by construction for any preset or data shape. Two supporting behavior changes ship with the fix: (1) empty buckets in the current window — interior gaps and the region after the last real point — are filled with the last known cumulative value held flat (zero consumption) up to the comparison moment and tagged with a `filled` provenance; leading gaps stay empty (no invented first value) and the reference series is never filled — with a reference hole at the today slot the panel shows its placeholder and the delta segment is suppressed; (2) carry-forward now applies at hourly grain too (previously day/week/month only). See [#87](https://github.com/hello-sebastian/Energy-Horizon/issues/87).
+  **Migration note (issue #87):** the corrected reads change displayed values for configs with stale or skewed LTS data, regardless of the new key: in the reported configuration the panel's "TO THIS DAY" reference changes from 137.784 to the today-slot reference, and the delta flips from +24.351 (+17.67 %) to −13.191 (−7.5 %) — the delta chip color and the trend narrative flip with it. Users on the default `"zero"` also see forecast values change (filled buckets now count toward the forecast); `forecast_gap_handling: ignore` reproduces the pre-fix forecast exactly.
+
 ## [1.3.1] - 2026-11-24
 
 ### Fixed
