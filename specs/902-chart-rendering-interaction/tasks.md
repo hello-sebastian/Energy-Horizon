@@ -60,6 +60,12 @@ description: "Task list for the chart rendering and interaction domain (902)"
 
 - [x] T009 Run the full verification gate from the repo root: `npm test` (sets TZ=UTC), `npm run typecheck`, `npm run lint`, `npm run build` + dist parity check (zero diff against the committed `dist/` except the intended label logic). No code change beyond what T001–T008 made; report the result
 
+### Refinement: filled-bucket carrier split (FR-902-AF) — 2026-12-15
+
+- [x] T010 Filled-bucket carrier split in `src/card/echarts-renderer.ts` (FR-902-AF): fill-backed current-series slots (no real consumption entry in the bucket; the held cumulative comes from the data-layer fill or the renderer NOW carry-forward) render through a two-series same-name split — the solid series nulls them, a carrier series holds the carried value at those slots (dashed line, no area fill with `connect_nulls: true`; invisible — a gap — with `false`); an isolated single-slot fill run bridges to the last preceding non-null slot with a dashed markLine segment under `connect_nulls: true`; the tooltip shows the carried value (exactly one row per fill slot); the legend keeps one entry; the #87 today anchor (dot, delta segment, forecast start) is preserved; the value-hash payload gains the fill-provenance key. Red-first (Constitution III): the new unit/integration cases fail before the implementation for the intended reason; the `comparison-moment.test.ts` re-pins are deliberate — the moment assertion targets the current-name family (the value rides exactly once), the preview-parity assertions target the carrier, and the tooltip helper collects both same-name items
+- [x] T011 Spec propagation (present tense): 902 spec — FR-902-AF, FR-902-B/FR-902-K clarifying clauses, US-902-1 scenario, `connect_nulls` default comment fix; 900 spec — fill semantics scoped to the data values consumers read, display delegated to 902 FR-902-AF (FR-900-G, US-900-3, SC-900-4); 902 plan — scope note for the #74-scoped renderer statements
+- [x] T012 User-doc sync: `README.advanced.md` + wiki `Configuration-and-Customization.md` — `connect_nulls` covers carry-forward-filled buckets (dashed when on, gap when off; the solid line always breaks; the tooltip always shows the carried value); changelog `[Unreleased]` Fixed entry
+
 ---
 
 ## Notes

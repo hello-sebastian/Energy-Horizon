@@ -86,7 +86,7 @@ Since **v1.2.0** the Lovelace **visual editor** covers the **full configuration 
 | `fill_reference_gradient` | boolean | `true` | Vertical gradient fill for the reference series; `false` = solid fill (requires `fill_reference: true`) | — | — |
 | `fill_current_opacity` | number (0–100) | `40` | Percent opacity for current fill | Out of range resets to default | — |
 | `fill_reference_opacity` | number (0–100) | `40` | Percent opacity for reference fill | Out of range resets to default | — |
-| `connect_nulls` | boolean | `true` | Adds a **dashed overlay** bridging null gaps (solid line still breaks) | Visual interpolation only | [Aggregation and Axis Labels](Aggregation-and-Axis-Labels) |
+| `connect_nulls` | boolean | `true` | Adds a **dashed overlay** bridging null gaps — including carry-forward-filled no-data buckets (dashed when on, gap when off; solid line still breaks; tooltip retains the carried value) | Visual interpolation only | [Aggregation and Axis Labels](Aggregation-and-Axis-Labels) |
 
 **Migration (default series color):** If you preferred the old look where the current series followed Home Assistant **`--primary-color`** without setting YAML, add e.g. `primary_color: ha-primary` or `primary_color: var(--primary-color)`.
 

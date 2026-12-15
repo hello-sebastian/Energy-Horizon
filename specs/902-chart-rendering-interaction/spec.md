@@ -4,7 +4,7 @@
 **Domain**: Chart Rendering & Interaction  
 **Replaces**: `001-chart-updates`, `003-echarts-migration`, `001-aggregation-axis-labels`  
 **Primary code**: `src/card/echarts-renderer.ts`, `src/card/axis/`  
-**Last updated**: 2026-11-23  
+**Last updated**: 2026-12-15  
 
 ---
 
@@ -84,7 +84,7 @@ fill_current_opacity: 40          # optional; 0–100; default 40
 fill_reference: false             # optional; default false
 fill_reference_gradient: true     # optional; default true — vertical gradient fill for the reference series when `fill_reference` is enabled; `false` = solid fill
 fill_reference_opacity: 40        # optional; 0–100; default 40
-connect_nulls: false              # optional; default false
+connect_nulls: true               # optional; default true
 show_forecast: true               # optional; default true (alias: forecast)
 show_legend: false                # optional; default false (strict ===true to enable)
 x_axis_format: "yyyy-MM-dd"      # optional; card-level only; Luxon-compatible subset
@@ -143,6 +143,7 @@ As a user viewing a year-over-year comparison with daily aggregation and gaps in
 3. **Given** `aggregation: hour` with hourly gaps, **When** the chart renders, **Then** all hours of the period appear on the axis; lines break appropriately.
 4. **Given** `aggregation: week` or `aggregation: month` with missing buckets, **When** the chart renders, **Then** all weeks/months of the period appear; lines break at missing slots.
 5. **Given** the reference series has data gaps, **When** the chart renders, **Then** the reference series also shows breaks independently of the current series; the X-axis remains complete.
+6. **Given** a carry-forward-filled no-data bucket (no real consumption entry in the bucket; the held cumulative from a data-layer fill or the renderer NOW carry-forward), **When** the chart renders, **Then** it renders dashed with `connect_nulls` on, or as a gap with it off — distinguishable from real data at a glance (the solid line breaks there, no area fill); the tooltip retains the carried value; the data layer, panel, summary, forecast, and today anchors are unaffected (FR-902-AF).
 
 ---
 
@@ -254,7 +255,7 @@ As a developer reviewing the renderer, I need all chart elements to be expressed
 
 - **FR-902-A (Full timeline axis)**: The X-axis MUST display all `timeline[]` slots (indices 0..N-1) as categories regardless of data availability. Missing data slots MUST produce visible gaps in the line (`connectNulls: false` on solid series), not straight-line interpolation.
 
-- **FR-902-B (Line gap overlay)**: When `connect_nulls: true` is set in YAML, the renderer MAY draw an additional dashed/interpolated overlay through null-valued slots to suggest continuity, but MUST NOT remove gaps from the primary solid series.
+- **FR-902-B (Line gap overlay)**: When `connect_nulls: true` is set in YAML, the renderer MAY draw an additional dashed/interpolated overlay through null-valued slots to suggest continuity, but MUST NOT remove gaps from the primary solid series. The overlay bridges real null blocks; fill-backed (carry-forward-filled) slots render per FR-902-AF — the overlay does not apply to them and the two mechanisms are disjoint by construction.
 
 - **FR-902-C (Today marker — implementation)**: The "today" marker (dashed vertical line and series dots) MUST be realized exclusively through ECharts built-in mechanisms (`markLine`, `markPoint`). Zero direct Canvas API calls are permitted for marker rendering.
 
@@ -272,7 +273,7 @@ As a developer reviewing the renderer, I need all chart elements to be expressed
 
 - **FR-902-J (Grid lines)**: Vertical grid lines MUST be disabled. Horizontal grid lines, X-axis ticks, and X-axis labels MUST remain visible.
 
-- **FR-902-K (Tooltip)**: Tooltip MUST operate in axis-pointer mode covering all series simultaneously. `tooltip.appendTo` MUST reference the card container element inside Shadow DOM (never `document.body`). Tooltip slot MUST be resolved from `axisValue` against `fullTimeline`, not from `dataIndex` of the forecast or any sparse series.
+- **FR-902-K (Tooltip)**: Tooltip MUST operate in axis-pointer mode covering all series simultaneously — including the same-name carrier series (FR-902-AF): the series-name filter admits it, and at a fill-backed slot the tooltip shows the carried value (the solid series' null item is skipped, so each fill slot renders exactly one row). `tooltip.appendTo` MUST reference the card container element inside Shadow DOM (never `document.body`). Tooltip slot MUST be resolved from `axisValue` against `fullTimeline`, not from `dataIndex` of the forecast or any sparse series.
 
 - **FR-902-L (Legend)**: Legend is enabled only when `show_legend === true` (strict equality). After the `finished` event, the renderer measures the legend's rendered height and sets `grid.top` and container `min-height` accordingly, then calls `resize()`, so the plot area is not compressed by a tall legend.
 
@@ -313,6 +314,8 @@ As a developer reviewing the renderer, I need all chart elements to be expressed
 - **FR-902-AD (Typed ECharts option payloads)**: The series array passed to `setOption` MUST be typed with the official ECharts option types — line series entries as `LineSeriesOption` with their `markLine`/`markPoint` payloads as `MarkLineOption`/`MarkPointOption` — with all ECharts *type* imports taken from the single canonical `echarts/types/dist/shared` module so the whole option object is checked against `EChartsOption` at compile time. Local `any`-typed series arrays and `as any` mutations on series entries (e.g. assigning `markLine`/`markPoint` post-hoc) are forbidden. Config keys the line-series runtime never reads MUST NOT be emitted (verified inert: `showInLegend`, `emphasis.showSymbol`, `emphasis.symbolSize`). Satisfied as of 2026-11-17 (911/TD-5).
 
 - **FR-902-AE (Concrete period names in tooltip/legend rows)**: The row names of the tooltip and legend (the `labels` argument passed to the chart renderer) MUST use concrete localized period names wherever the window's calendar identity is nameable: a window covering a full calendar year is named by the year (`"2025"`); a window covering a full calendar month is named by the localized long month name plus year (`"October 2024"`); and the actual current (green) series is named by its start period when its window starts in January or on the first day of a month (e.g. `"2026"` for a year-to-date window). Nameability is decided by the single pure function `isNameablePeriod()` and the name is produced by `rowPeriodLabel()` in `src/card/labels/period-label.ts` (see `905-localization-formatting` FR-905-O/FR-905-P). Windows that are not calendar-nameable keep the generic role labels: `period.current` ("Current period") for the actual current series, `period.reference` ("Reference period") for reference rows, and the neutral `period.generic` ("Period") for the rolled-back (preview) current row — a rolled-back window MUST NOT be labeled "Current period". The option's series names, the legend entries, and the tooltip's series-name filter MUST all use the same names so that no row is silently dropped. Satisfied as of 2026-11-22 (issue #74).
+
+- **FR-902-AF (Filled-bucket rendering — carrier split)**: Current-series slots backed by carry-forward (no real consumption entry in the bucket; the held cumulative comes from the data-layer fill or the renderer NOW carry-forward) render as a carrier series split from the solid series, sharing the series name: with `connect_nulls: true` a dashed line without area fill; with `connect_nulls: false` invisible (a gap). An isolated single-slot fill run renders under `connect_nulls: true` as a dashed segment bridging to the last preceding slot with a non-null value — the same matrix outcome as multi-slot runs; under `false` the gap applies. The solid series visibly breaks at filled slots (FR-902-A); the tooltip shows the carried value (FR-902-K); the legend keeps one entry (FR-902-AE). The data-layer values, panel, summary, forecast, and today anchors are unaffected by the split.
 
 ---
 

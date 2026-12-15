@@ -51,7 +51,7 @@ Two pure functions are added next to it:
 
 ### Wiring — `src/card/cumulative-comparison-chart.ts` (the only element-level seams)
 
-The renderer is **not** changed: row names flow through the existing `update(series, timeline, config, labels)` argument (main rows) and through each context row's `periodLabel` (`comparisonSeries.context[].periodLabel`, renderer `:1538`), both of which the element already supplies.
+The renderer is **not** changed (scope: this refinement — the later FR-902-AF carrier split touches the renderer; see the scope note below): row names flow through the existing `update(series, timeline, config, labels)` argument (main rows) and through each context row's `periodLabel` (`comparisonSeries.context[].periodLabel`, renderer `:1538`), both of which the element already supplies.
 
 1. **`labelForIndex` closure in `_fetchLtsSeries`** (~:608–612): `_fetchLtsSeries` gains a `resolved: ResolvedLocale` parameter (sole caller `_loadData` ~:489 passes its `resolved`); the closure maps window index `i` through `rowPeriodLabel(windows[i], i, false, resolved.language, resolved.timeZone, localize)` (existing generic i18n form when the window is absent). This drives the context rows' `periodLabel` via `mapLtsResponseToCumulativeSeries` → `assembleComparisonSeries` and the main rows' stored `periodLabel`s.
 2. **`updated()` default branch** (~:464–467): the `labels` argument is built from `state.resolvedWindows` with `isPreview = false` (guarded for absent windows, falling back to the existing i18n keys).
@@ -60,7 +60,11 @@ The renderer is **not** changed: row names flow through the existing `update(ser
 
 ### Explicitly out of scope
 
-`src/card/echarts-renderer.ts` (consumes labels as-is), `src/card/time-windows/`, `ha-api.ts`, `renderer-config.ts` (its `periodLabel` field stays dead — 911's concern), axis ticks, tooltip headers, summary captions (`summary.current_period` is a different key), the picker 910 demo (v2), forecast (v2). The `Preview: <period>` badge already uses `formatPeriodLabel` and stays.
+`src/card/echarts-renderer.ts` (consumes labels as-is; the FR-902-AF carrier split is a separate change — see the scope note below), `src/card/time-windows/`, `ha-api.ts`, `renderer-config.ts` (its `periodLabel` field stays dead — 911's concern), axis ticks, tooltip headers, summary captions (`summary.current_period` is a different key), the picker 910 demo (v2), forecast (v2). The `Preview: <period>` badge already uses `formatPeriodLabel` and stays.
+
+### Scope note — filled-bucket carrier split (FR-902-AF)
+
+`src/card/echarts-renderer.ts` is also changed by the filled-bucket refinement (FR-902-AF in `spec.md`): fill-backed (carry-forward-filled) current-series slots render through a two-series split — the solid series nulls them and a same-name carrier series carries the held value (dashed line with `connect_nulls: true`, gap with `false`). The scoping statements above ("the renderer is **not** changed"; "out of scope: `src/card/echarts-renderer.ts`") hold for THIS refinement: the carrier split consumes the same `labels` argument and leaves the row-label flow untouched — the two changes are disjoint.
 
 ## File Structure
 
