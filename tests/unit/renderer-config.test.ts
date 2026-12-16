@@ -203,6 +203,33 @@ function restoreGetComputedStyle(
   }
 }
 
+describe("buildRendererConfig — zeroIncrementAsGap mapping (refine zero-increment-as-gap)", () => {
+  it("defaults to true in the placeholder (non-ready) config", () => {
+    // Default-ON (owner gate decision, 2026-12-16): the switch styles
+    // zero-increment buckets out of the box; opt out with `false`.
+    const host = makeHost({ status: "loading" });
+    const rc = buildRendererConfig(host, [1, 2, 3]);
+    expect(rc.zeroIncrementAsGap).toBe(true);
+  });
+
+  it("defaults to true on the ready path when the YAML key is omitted", () => {
+    const rc = buildRendererConfig(makeHost(demoState()));
+    expect(rc.zeroIncrementAsGap).toBe(true);
+  });
+
+  it("maps an explicit false (opt-out renders zeros solid)", () => {
+    const config = makeConfig({ zero_increment_as_gap: false });
+    const host = makeHost(demoState(config), { cardConfig: config });
+    expect(buildRendererConfig(host).zeroIncrementAsGap).toBe(false);
+  });
+
+  it("maps an explicit true", () => {
+    const config = makeConfig({ zero_increment_as_gap: true });
+    const host = makeHost(demoState(config), { cardConfig: config });
+    expect(buildRendererConfig(host).zeroIncrementAsGap).toBe(true);
+  });
+});
+
 describe("buildRendererConfig", () => {
   it("returns a placeholder config for a non-ready state", () => {
     const host = makeHost({ status: "loading" });

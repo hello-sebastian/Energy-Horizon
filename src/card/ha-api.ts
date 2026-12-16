@@ -158,7 +158,12 @@ function normalizePoints(points: LtsStatisticPoint[]): {
     series.push({
       timestamp: timestampMs,
       value: rawValue,
-      rawValue
+      rawValue,
+      // Zero-increment provenance (refine: zero-increment-as-gap): stamp the
+      // real zero buckets (change: 0, state: 0, max === min) so the renderer
+      // can style them as gaps. The sum-delta path requires delta > 0 and
+      // never emits zero; the flag stays absent otherwise.
+      ...(rawValue === 0 ? { zeroIncrement: true } : {})
     });
   }
 

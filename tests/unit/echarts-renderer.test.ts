@@ -3989,4 +3989,574 @@ describe('EChartsRenderer', () => {
       document.body.removeChild(container);
     });
   });
+
+  describe("Zero-increment gap styling (refine: zero-increment-as-gap)", () => {
+    const DAY_MS = 86400000;
+
+    function buildZeroConfig(
+      overrides: Partial<ChartRendererConfig> = {}
+    ): ChartRendererConfig {
+      return {
+        primaryColor: "#00ADEF",
+        fillCurrent: true,
+        fillReference: false,
+        fillCurrentOpacity: 40,
+        fillReferenceOpacity: 40,
+        fillCurrentGradient: false,
+        fillReferenceGradient: false,
+        connectNulls: true,
+        comparisonMode: "year_over_year",
+        language: "en-US",
+        numberLocale: "en-US",
+        precision: 1,
+        forecastLabel: "Forecast",
+        showForecast: false,
+        showLegend: false,
+        unit: "kWh",
+        periodLabel: "",
+        ...overrides
+      };
+    }
+
+    type ZeroTestSeries = {
+      name?: string;
+      data?: Array<[number, number] | null>;
+      lineStyle?: { type?: string };
+      areaStyle?: { opacity?: number };
+      markLine?: {
+        data?: Array<Array<{ coord?: number[] }>>;
+      };
+      markPoint?: { data?: Array<{ coord?: number[] }> };
+    };
+
+    function currentFamily(option: any): ZeroTestSeries[] {
+      return ((option.series ?? []) as ZeroTestSeries[]).filter(
+        (s) => s?.name === "Current"
+      );
+    }
+
+    function referenceFamily(option: any): ZeroTestSeries[] {
+      return ((option.series ?? []) as ZeroTestSeries[]).filter(
+        (s) => s?.name === "Reference"
+      );
+    }
+
+    function captureLastOption() {
+      expect(setOptionMock).toHaveBeenCalled();
+      const calls = setOptionMock.mock.calls;
+      const [option] = calls[calls.length - 1] as any[];
+      return option as any;
+    }
+
+    /**
+     * Real points at slots 0/1/3/4; slot 2 is a real `change: 0` point
+     * (value 0, flagged `zeroIncrement`) — the owner's unplugged-device shape.
+     * No carry-forward config and the real clock (Dec 2026) is outside the
+     * 2026-01 timeline → no today markers; isolates the zero styling.
+     */
+    function buildZeroSeries(day0: number): ComparisonSeries {
+      return {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS + 10, value: 20 },
+            { timestamp: day0 + 2 * DAY_MS, value: 0, zeroIncrement: true },
+            { timestamp: day0 + 3 * DAY_MS + 10, value: 30 },
+            { timestamp: day0 + 4 * DAY_MS + 10, value: 40 }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 40
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+    }
+
+    /** Same shape, but slot 2's zero is real and UNFLAGGED (pre-refine shape). */
+    function buildUnflaggedZeroSeries(day0: number): ComparisonSeries {
+      return {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS + 10, value: 20 },
+            { timestamp: day0 + 2 * DAY_MS, value: 0 },
+            { timestamp: day0 + 3 * DAY_MS + 10, value: 30 },
+            { timestamp: day0 + 4 * DAY_MS + 10, value: 40 }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 40
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("RED: explicit ON — zero slot nulled in solid, carried dashed in the zero carrier", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildZeroSeries(day0),
+        fullTimeline,
+        buildZeroConfig({ zeroIncrementAsGap: true }), // explicit ON; mapping-level default-ON is pinned in renderer-config tests
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureLastOption();
+      const family = currentFamily(option);
+      expect(family).toHaveLength(2);
+      const solid = family[0]!;
+      const carrier = family[1]!;
+      expect(solid.data).toEqual([
+        [0, 10],
+        [1, 20],
+        null,
+        [3, 30],
+        [4, 40]
+      ]);
+      expect(carrier.data).toEqual([null, null, [2, 0], null, null]);
+      // Always dashed; area 0 (absent areaStyle or explicit opacity 0).
+      expect(carrier.lineStyle?.type).toBe("dashed");
+      expect(carrier.areaStyle?.opacity ?? 0).toBe(0);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: explicit OFF — zero slots keep solid rendering (no split)", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildZeroSeries(day0),
+        fullTimeline,
+        buildZeroConfig({ zeroIncrementAsGap: false }),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const family = currentFamily(captureLastOption());
+      expect(family).toHaveLength(1);
+      expect(family[0]!.data).toEqual([
+        [0, 10],
+        [1, 20],
+        [2, 0],
+        [3, 30],
+        [4, 40]
+      ]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("renderer gate: omitted zeroIncrementAsGap keeps solid rendering (DTO semantics: omitted/false = off)", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const renderer = new EChartsRenderer(container);
+      // Key absent from ChartRendererConfig → the `=== true` gate stays off.
+      // Default-ON is the YAML mapping's job (`?? true`), pinned in
+      // renderer-config.test.ts (impl review iter-1 finding L2).
+      renderer.update(
+        buildZeroSeries(day0),
+        fullTimeline,
+        buildZeroConfig(), // zeroIncrementAsGap deliberately unset
+        { current: "Current", reference: "Reference" }
+      );
+
+      const family = currentFamily(captureLastOption());
+      expect(family).toHaveLength(1);
+      expect(family[0]!.data).toEqual([
+        [0, 10],
+        [1, 20],
+        [2, 0],
+        [3, 30],
+        [4, 40]
+      ]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: zero carrier ignores connect_nulls — geometry identical under true/false", () => {
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const labels = { current: "Current", reference: "Reference" };
+
+      const renderFamily = (connectNulls: boolean): ZeroTestSeries[][] => {
+        const container = document.createElement("div");
+        document.body.appendChild(container);
+        const renderer = new EChartsRenderer(container);
+        renderer.update(
+          buildZeroSeries(day0),
+          fullTimeline,
+          buildZeroConfig({ connectNulls, zeroIncrementAsGap: true }),
+          labels
+        );
+        const family = currentFamily(captureLastOption());
+        renderer.destroy();
+        document.body.removeChild(container);
+        return [family];
+      };
+
+      const underOn = renderFamily(true)[0]!;
+      const underOff = renderFamily(false)[0]!;
+      expect(underOn).toHaveLength(2);
+      expect(underOff).toHaveLength(2);
+      expect(underOn.map((s) => s.data)).toEqual(
+        underOff.map((s) => s.data)
+      );
+      expect(underOn[1]!.lineStyle?.type).toBe("dashed");
+      expect(underOff[1]!.lineStyle?.type).toBe("dashed");
+    });
+
+    it("RED: mixed-increment slot window is NOT styled (ALL predicate); isolated zero elsewhere still is", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      // Slot 1 window holds change: 5, change: 0 (flagged), change: 5 — a
+      // mixed window must NOT be styled even though one point is zero-flagged.
+      // Slot 3 is an isolated flagged zero and must still be styled.
+      const mixedSeries: ComparisonSeries = {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS + 10, value: 5 },
+            { timestamp: day0 + DAY_MS + 20, value: 0, zeroIncrement: true },
+            { timestamp: day0 + DAY_MS + 30, value: 5 },
+            { timestamp: day0 + 3 * DAY_MS, value: 0, zeroIncrement: true },
+            { timestamp: day0 + 4 * DAY_MS + 10, value: 40 }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 40
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        mixedSeries,
+        fullTimeline,
+        buildZeroConfig({ zeroIncrementAsGap: true }),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const family = currentFamily(captureLastOption());
+      expect(family).toHaveLength(2);
+      // Slot 1 keeps its aligned first-match value (5) in the solid series.
+      expect(family[0]!.data?.[1]).toEqual([1, 5]);
+      // Only slot 3 is zero-backed → the carrier holds exactly that slot.
+      expect(family[1]!.data).toEqual([null, null, null, [3, 0], null]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: isolated single zero slot gets one markLine bridge anchored at the preceding non-zero", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildZeroSeries(day0),
+        fullTimeline,
+        buildZeroConfig({ zeroIncrementAsGap: true }),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const carrier = currentFamily(captureLastOption())[1]!;
+      const segments = carrier.markLine?.data ?? [];
+      expect(segments).toHaveLength(1);
+      expect(
+        segments.map((seg) => (seg as Array<{ coord?: number[] }>).map((c) => c.coord))
+      ).toEqual([[[1, 20], [2, 0]]]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: multi-slot zero run — carrier spans the run, one bridge at the run's start anchor", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const runSeries: ComparisonSeries = {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS, value: 0, zeroIncrement: true },
+            { timestamp: day0 + 2 * DAY_MS, value: 0, zeroIncrement: true },
+            { timestamp: day0 + 3 * DAY_MS, value: 0, zeroIncrement: true },
+            { timestamp: day0 + 4 * DAY_MS + 10, value: 40 }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 40
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        runSeries,
+        fullTimeline,
+        buildZeroConfig({ zeroIncrementAsGap: true }),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const carrier = currentFamily(captureLastOption())[1]!;
+      expect(carrier.data).toEqual([
+        null,
+        [1, 0],
+        [2, 0],
+        [3, 0],
+        null
+      ]);
+      // Multi-slot run: the carrier draws its own dashed segment at the
+      // frozen level (consecutive non-null points) — NO markLine bridge;
+      // the bridge rule is for isolated single slots only (plan §4).
+      expect(carrier.markLine).toBeUndefined();
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: hash z key — a value-preserving zeroIncrement provenance flip re-renders", () => {
+      vi.useFakeTimers();
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const renderer = new EChartsRenderer(container);
+
+      // Unflagged zero: aligned values identical, but NO zero styling.
+      renderer.update(
+        buildUnflaggedZeroSeries(day0),
+        fullTimeline,
+        buildZeroConfig({ zeroIncrementAsGap: true }),
+        { current: "Current", reference: "Reference" }
+      );
+      expect(currentFamily(captureLastOption())).toHaveLength(1);
+      setOptionMock.mockClear();
+
+      // Same values, provenance flipped → the z hash key must force a re-render.
+      renderer.update(
+        buildZeroSeries(day0),
+        fullTimeline,
+        buildZeroConfig({ zeroIncrementAsGap: true }),
+        { current: "Current", reference: "Reference" }
+      );
+      expect(setOptionMock).toHaveBeenCalledTimes(1);
+      const family = currentFamily(captureLastOption());
+      expect(family).toHaveLength(2);
+      expect(family[0]!.data?.[2]).toBeNull();
+      expect(family[1]!.data?.[2]).toEqual([2, 0]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: reference series gets the same zero split (live branch)", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const withReference: ComparisonSeries = {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS + 10, value: 20 },
+            { timestamp: day0 + 2 * DAY_MS + 10, value: 30 },
+            { timestamp: day0 + 4 * DAY_MS + 10, value: 40 }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 40
+        },
+        reference: {
+          points: [
+            { timestamp: day0 + 10, value: 100 },
+            { timestamp: day0 + DAY_MS + 10, value: 200 },
+            { timestamp: day0 + 2 * DAY_MS, value: 0, zeroIncrement: true },
+            { timestamp: day0 + 3 * DAY_MS + 10, value: 300 }
+          ],
+          unit: "kWh",
+          periodLabel: "Ref",
+          total: 300
+        },
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        withReference,
+        fullTimeline,
+        buildZeroConfig({ zeroIncrementAsGap: true }),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const option = captureLastOption();
+      const refFamily = referenceFamily(option);
+      expect(refFamily).toHaveLength(2);
+      expect(refFamily[0]!.data?.[2]).toBeNull();
+      expect(refFamily[1]!.data).toEqual([null, null, [2, 0], null, null]);
+      expect(refFamily[1]!.lineStyle?.type).toBe("dashed");
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: preview branch — zero split + bridge under default ON, single series under OFF", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 3 }, (_, i) => day0 + i * DAY_MS);
+      const previewSeries: ComparisonSeries = {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS, value: 0, zeroIncrement: true },
+            { timestamp: day0 + 2 * DAY_MS + 10, value: 30 }
+          ],
+          unit: "kWh",
+          periodLabel: "",
+          total: 30
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+      const labels = { current: "Current", reference: "Reference" };
+      const renderer = new EChartsRenderer(container);
+
+      // Default ON: split + preview bridge (isolated run [1], anchor slot 0).
+      renderer.update(
+        previewSeries,
+        fullTimeline,
+        buildZeroConfig({ previewMode: true, zeroIncrementAsGap: true }),
+        labels
+      );
+      let family = currentFamily(captureLastOption());
+      expect(family).toHaveLength(2);
+      expect(family[0]!.data?.[1]).toBeNull();
+      expect(family[1]!.data?.[1]).toEqual([1, 0]);
+      expect(family[1]!.markLine?.data).toHaveLength(1);
+      setOptionMock.mockClear();
+
+      // Explicit OFF: no split in preview either.
+      renderer.update(
+        previewSeries,
+        fullTimeline,
+        buildZeroConfig({ previewMode: true, zeroIncrementAsGap: false }),
+        labels
+      );
+      family = currentFamily(captureLastOption());
+      expect(family).toHaveLength(1);
+      expect(family[0]!.data?.[1]).toEqual([1, 0]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: today anchor stays on the zero value at a zero-backed today slot", () => {
+      vi.useFakeTimers();
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      vi.setSystemTime(day0 + 2 * DAY_MS + 3600000); // now inside zero slot 2
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        buildZeroSeries(day0),
+        fullTimeline,
+        buildZeroConfig({
+          zeroIncrementAsGap: true,
+          currentWindowStartMs: day0,
+          currentWindowEndMs: day0 + 5 * DAY_MS,
+          windowAlignStartsMs: [day0, day0]
+        }),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const solid = currentFamily(captureLastOption())[0]!;
+      // The solid series nulls slot 2, but the anchor dot reads the
+      // pre-null value and stays at [slot, 0].
+      expect(solid.data?.[2]).toBeNull();
+      expect(solid.markPoint?.data?.[0]?.coord).toEqual([2, 0]);
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+
+    it("RED: fill-backed and zero-backed slots are disjoint — solid nulls both, separate carriers hold each", () => {
+      const container = document.createElement("div");
+      document.body.appendChild(container);
+      const day0 = Date.UTC(2026, 0, 1);
+      const fullTimeline = Array.from({ length: 5 }, (_, i) => day0 + i * DAY_MS);
+      const mixedProvenance: ComparisonSeries = {
+        current: {
+          points: [
+            { timestamp: day0 + 10, value: 10 },
+            { timestamp: day0 + DAY_MS + 10, value: 20 },
+            { timestamp: day0 + 2 * DAY_MS, value: 20, rawValue: 0, filled: true },
+            { timestamp: day0 + 3 * DAY_MS, value: 0, zeroIncrement: true },
+            { timestamp: day0 + 4 * DAY_MS + 10, value: 40 }
+          ],
+          unit: "kWh",
+          periodLabel: "Cur",
+          total: 40
+        },
+        reference: undefined,
+        aggregation: "day",
+        time_zone: "UTC"
+      };
+      const renderer = new EChartsRenderer(container);
+      renderer.update(
+        mixedProvenance,
+        fullTimeline,
+        buildZeroConfig({ zeroIncrementAsGap: true }),
+        { current: "Current", reference: "Reference" }
+      );
+
+      const family = currentFamily(captureLastOption());
+      // solid + fill carrier + zero carrier (same name, separate series).
+      expect(family).toHaveLength(3);
+      expect(family[0]!.data?.[2]).toBeNull();
+      expect(family[0]!.data?.[3]).toBeNull();
+
+      const carriers = family.slice(1);
+      const fillCarrier = carriers.find(
+        (s) => s.data?.[2] !== null && s.data?.[2] !== undefined
+      );
+      const zeroCarrier = carriers.find(
+        (s) => s.data?.[3] !== null && s.data?.[3] !== undefined
+      );
+      expect(fillCarrier).toBeDefined();
+      expect(fillCarrier!.data?.[3] ?? null).toBeNull();
+      expect(zeroCarrier).toBeDefined();
+      expect(zeroCarrier!.data?.[2] ?? null).toBeNull();
+      expect(zeroCarrier!.data?.[3]).toEqual([3, 0]);
+      expect(zeroCarrier!.lineStyle?.type).toBe("dashed");
+
+      renderer.destroy();
+      document.body.removeChild(container);
+    });
+  });
 });

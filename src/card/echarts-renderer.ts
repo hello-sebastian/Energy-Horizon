@@ -582,6 +582,43 @@ export class EChartsRenderer {
     });
   }
 
+  /**
+   * Zero-backed derivation (refine: zero-increment-as-gap §2 item 2):
+   * per-slot flags over the shared timeline — a slot is zero-backed iff it
+   * contains ≥ 1 non-filled point AND EVERY non-filled point in the slot
+   * window carries `zeroIncrement: true` (ALL predicate, not existential: a
+   * mixed window like `change: 5, 0, 5` consumed energy and must NOT be
+   * styled as a zero bucket). Same half-open containment rule and
+   * PRE-mutation points array as {@link computeFillBackedSlots} (shared
+   * {@link computeSlotWindows}); zero-backed slots are disjoint from
+   * fill-backed slots by construction (fill = NO non-filled point in window).
+   */
+  private computeZeroBackedSlots(
+    points: TimeSeriesPoint[],
+    timeline: number[],
+    alignStartMs: number
+  ): boolean[] {
+    const slotWindows = this.computeSlotWindows(timeline, alignStartMs);
+
+    return slotWindows.map(({ expectedTs, slotEndAbs }) => {
+      let realCount = 0;
+      let zeroCount = 0;
+      for (const point of points) {
+        if (
+          point.filled !== true &&
+          point.timestamp >= expectedTs &&
+          point.timestamp < slotEndAbs
+        ) {
+          realCount++;
+          if (point.zeroIncrement === true) {
+            zeroCount++;
+          }
+        }
+      }
+      return realCount > 0 && zeroCount === realCount;
+    });
+  }
+
   /** `ha-card` (or card root) used for Home Assistant theme CSS variables. */
   private getThemeHost(): HTMLElement {
     return (
@@ -851,7 +888,9 @@ export class EChartsRenderer {
    * Handles chart layout, axes, legend, tooltip, and series data.
    * `fillBacked` pairs with `currentValues`: the per-slot fill-provenance
    * flags computed in `update()` from the PRE-mutation points (refine:
-   * filled-bucket-null-styling §3 item 2).
+   * filled-bucket-null-styling §3 item 2). `zeroBacked`/`zeroBackedRef` are
+   * the zero-increment provenance masks (refine: zero-increment-as-gap §2
+   * item 2), consumed only when `rendererConfig.zeroIncrementAsGap === true`.
    */
   private buildOption(
     currentValues: (number | null)[],
@@ -861,8 +900,13 @@ export class EChartsRenderer {
     rendererConfig: ChartRendererConfig,
     labels: { current: string; reference: string },
     theme: ChartThemeResolved,
-    fillBacked: boolean[]
+    fillBacked: boolean[],
+    zeroBacked: boolean[],
+    zeroBackedRef: boolean[]
   ): EChartsOption {
+    // Zero-increment gap styling gate (refine: zero-increment-as-gap): the
+    // YAML mapping defaults the key to true; only an explicit `false` opts out.
+    const zeroGapOn = rendererConfig.zeroIncrementAsGap === true;
     // Compute nice max Y value (no hardcoded minimum — niceMax handles dataMax <= 0)
     const allNonNull = [
       ...(currentValues.filter((v) => v !== null) as number[]),
@@ -1098,9 +1142,16 @@ export class EChartsRenderer {
         // branch applies the same split + bridge as the live branch — A nulls
         // the fill-backed slots, the same-name carrier B follows in preview
         // tone (FR-018/FR-019: the shifted current never reuses the live
-        // series' color).
+        // series' color). Zero-backed slots (refine: zero-increment-as-gap)
+        // join the same split under the `zeroIncrementAsGap` gate.
         data: currentValues.map((y, i) =>
-          fillBacked[i] === true ? null : y !== null ? [i, y] : null
+          zeroGapOn && zeroBacked[i] === true
+            ? null
+            : fillBacked[i] === true
+              ? null
+              : y !== null
+                ? [i, y]
+                : null
         ),
         lineStyle: { color: theme.previewCurrent, width: 1.5 },
         areaStyle: { color: theme.previewCurrent, opacity: 0 },
@@ -1126,6 +1177,23 @@ export class EChartsRenderer {
       );
       if (previewFillCarrier) {
         series.push(previewFillCarrier);
+      }
+
+      // Zero-increment carrier (refine: zero-increment-as-gap T-010): current
+      // only in preview (mirrors the fill-split precedent); the `connectNulls`
+      // parameter is hardwired `true` = always-dashed mode, ignoring
+      // rendererConfig.connectNulls.
+      if (zeroGapOn) {
+        const previewZeroCarrier = this.buildFillCarrierSeries(
+          labels.current,
+          currentValues,
+          zeroBacked,
+          true,
+          theme.previewCurrent
+        );
+        if (previewZeroCarrier) {
+          series.push(previewZeroCarrier);
+        }
       }
 
       const previewHasReference = referenceValues.some((v) => v !== null);
@@ -1314,7 +1382,9 @@ export class EChartsRenderer {
         name: labels.reference,
         type: 'line',
         color: theme.seriesReference,
-        data: referenceValues.map((y, i) => (y !== null ? [i, y] : null)),
+        data: referenceValues.map((y, i) =>
+          zeroGapOn && zeroBackedRef[i] === true ? null : y !== null ? [i, y] : null
+        ),
         lineStyle: { color: theme.seriesReference, width: 1.5 },
         areaStyle: {
           color:
@@ -1340,6 +1410,23 @@ export class EChartsRenderer {
         itemStyle: { color: theme.seriesReference }
       };
       series.push(solidReferenceSeries);
+
+      // Zero-increment carrier (refine: zero-increment-as-gap T-009): sits
+      // immediately after the reference solid (same-name grouping); the
+      // `connectNulls` parameter is hardwired `true` = always-dashed mode,
+      // ignoring rendererConfig.connectNulls.
+      if (zeroGapOn) {
+        const zeroReferenceCarrier = this.buildFillCarrierSeries(
+          labels.reference,
+          referenceValues,
+          zeroBackedRef,
+          true,
+          theme.seriesReference
+        );
+        if (zeroReferenceCarrier) {
+          series.push(zeroReferenceCarrier);
+        }
+      }
 
       const dashedReferenceValues = this.buildDashedNullGapValues(referenceValues);
       if (rendererConfig.connectNulls && dashedReferenceValues.some((v) => v !== null)) {
@@ -1371,9 +1458,16 @@ export class EChartsRenderer {
       // Fill-backed split (refine: filled-bucket-null-styling): A nulls the
       // fill-backed slots — the carried values move to the same-name carrier B
       // (pushed below); `fillBacked[i] === true` keeps the noUncheckedIndexedAccess
-      // undefined case on the real-data side.
+      // undefined case on the real-data side. Zero-backed slots
+      // (refine: zero-increment-as-gap) join the same split under the gate.
       data: currentValues.map((y, i) =>
-        fillBacked[i] === true ? null : y !== null ? [i, y] : null
+        zeroGapOn && zeroBacked[i] === true
+          ? null
+          : fillBacked[i] === true
+            ? null
+            : y !== null
+              ? [i, y]
+              : null
       ),
       lineStyle: { color: primaryColor, width: 1.5 },
       areaStyle: {
@@ -1412,6 +1506,22 @@ export class EChartsRenderer {
     );
     if (fillCarrier) {
       series.push(fillCarrier);
+    }
+
+    // Zero-increment carrier (refine: zero-increment-as-gap T-009): same-name,
+    // sits after the fill carrier; the `connectNulls` parameter is hardwired
+    // `true` = always-dashed mode, ignoring rendererConfig.connectNulls.
+    if (zeroGapOn) {
+      const zeroCarrier = this.buildFillCarrierSeries(
+        labels.current,
+        currentValues,
+        zeroBacked,
+        true,
+        primaryColor
+      );
+      if (zeroCarrier) {
+        series.push(zeroCarrier);
+      }
     }
 
     if (rendererConfig.connectNulls) {
@@ -1850,6 +1960,22 @@ export class EChartsRenderer {
       align0
     );
 
+    // Zero-backed derivation (refine: zero-increment-as-gap §2 item 2): same
+    // PRE-mutation points array and alignment windows as the fill masks —
+    // the carry-forward mutation below cannot hide a zero-increment source.
+    const zeroBacked = this.computeZeroBackedSlots(
+      comparisonSeries.current.points,
+      fullTimeline,
+      align0
+    );
+    const zeroBackedRef = comparisonSeries.reference
+      ? this.computeZeroBackedSlots(
+          comparisonSeries.reference.points,
+          fullTimeline,
+          align1
+        )
+      : new Array<boolean>(fullTimeline.length).fill(false);
+
     const referenceValues = comparisonSeries.reference
       ? this.alignSeriesOnTimeline(
           comparisonSeries.reference.points,
@@ -1894,6 +2020,10 @@ export class EChartsRenderer {
       // a value-preserving provenance flip between reloads (same aligned
       // values, different fill-backed slots) must still re-render.
       f: fillBacked,
+      // Zero-provenance keys (refine: zero-increment-as-gap §2 item 3): same
+      // rule — a value-preserving zeroIncrement flip must force a re-render.
+      z: zeroBacked,
+      zr: zeroBackedRef,
       r: referenceValues,
       x: contextSeries,
       cfg: rendererConfig,
@@ -1917,7 +2047,9 @@ export class EChartsRenderer {
       rendererConfig,
       labels,
       theme,
-      fillBacked
+      fillBacked,
+      zeroBacked,
+      zeroBackedRef
     );
 
     this.instance.setOption(option, { notMerge: true });

@@ -114,6 +114,7 @@
   "editor.fill_reference_gradient": "Dégradé de remplissage",
   "editor.fill_reference_opacity": "Opacité de référence",
   "editor.connect_nulls": "Relier les valeurs nulles",
+  "editor.zero_increment_as_gap": "Afficher les accroissements nuls comme des lacunes",
   "editor.show_legend": "Afficher la légende",
   "editor.show_preview_controls": "Contrôles d'aperçu",
   "editor.precision": "Précision (décimales)",

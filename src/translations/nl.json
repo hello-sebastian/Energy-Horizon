@@ -115,6 +115,7 @@
   "editor.fill_reference_gradient": "Met gradiënt opvullen",
   "editor.fill_reference_opacity": "Dekking van referentiereeks",
   "editor.connect_nulls": "Ontbrekende waarden overbruggen",
+  "editor.zero_increment_as_gap": "Nultoenames als gat tonen",
   "editor.show_legend": "Legenda tonen",
   "editor.show_preview_controls": "Voorbeeldbesturing",
   "editor.precision": "Precisie (decimalen)",

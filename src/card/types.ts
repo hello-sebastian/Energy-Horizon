@@ -107,6 +107,13 @@ export interface CardConfig {
    * overlay series. If false, the chart keeps actual gaps for null slots.
    */
   connect_nulls?: boolean;
+  /**
+   * When true (the default), buckets whose increment is zero render as gaps
+   * (dashed carrier line, no fill) — independent of `connect_nulls`, which
+   * only governs null slots. Set `false` to keep zero-increment buckets as
+   * solid data (pre-refine rendering).
+   */
+  zero_increment_as_gap?: boolean;
   /** When omitted or false, the chart legend is hidden. Set to true to show it. */
   show_legend?: boolean;
   /**
@@ -242,6 +249,14 @@ export interface TimeSeriesPoint {
    * 0, cumulative held flat. Absent/`false` = real LTS data.
    */
   filled?: boolean;
+  /**
+   * Provenance (refine: zero-increment-as-gap): `true` when the point is REAL
+   * LTS data whose increment is zero (`change: 0`, `max - min === 0`, or
+   * `state === 0`) — the value is kept as data; only the rendering may treat
+   * the slot as a gap. Independent of `filled`: a zero-increment point is
+   * never a carry-forward fill, and a filled point is never zero-increment.
+   */
+  zeroIncrement?: boolean;
 }
 
 export interface CumulativeSeries {
@@ -424,6 +439,14 @@ export interface ChartRendererConfig {
    * (Solid series always keeps null gaps as gaps.)
    */
   connectNulls: boolean;
+  /**
+   * Zero-increment gap styling (refine: zero-increment-as-gap): when `true`,
+   * slots whose points are all zero-increment (`zeroIncrement: true`) render
+   * as gaps — solid series nulls them, a same-name dashed carrier (no fill)
+   * holds them — independent of `connectNulls`. Omitted/`false` = off; the
+   * YAML mapping defaults it to `true` (`zero_increment_as_gap ?? true`).
+   */
+  zeroIncrementAsGap?: boolean;
   /** When false, the chart legend is not displayed (default YAML behavior). */
   showLegend: boolean;
   comparisonMode: ComparisonMode;

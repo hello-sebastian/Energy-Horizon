@@ -949,6 +949,83 @@ describe("normalizePoints — change-first (issue #56 new month problem)", () =>
   });
 });
 
+describe("normalizePoints — zeroIncrement provenance (refine zero-increment-as-gap)", () => {
+  it("stamps zeroIncrement: true on change-first rows whose emitted raw value is 0", () => {
+    // Owner case (heat-pump outage, Dec 2026): LTS returns real `change: 0` rows
+    // while the device is unplugged. The renderer must be able to tell these real
+    // zero-increment buckets apart from filled/null buckets — an independent
+    // provenance flag, never borrowed from `filled`.
+    const response: LtsStatisticsResponse = {
+      results: {
+        "sensor.hp_total_meter": [
+          { start: "2026-05-22T00:00:00+00:00", sum: 4260010, change: 7, unit_of_measurement: "kWh" },
+          { start: "2026-05-23T00:00:00+00:00", sum: 4260010, change: 0, unit_of_measurement: "kWh" },
+          { start: "2026-05-24T00:00:00+00:00", sum: 4260010, change: 0, unit_of_measurement: "kWh" },
+          { start: "2026-10-15T00:00:00+00:00", sum: 4260020, change: 10, unit_of_measurement: "kWh" }
+        ]
+      }
+    };
+
+    const cum = mapLtsResponseToCumulativeSeries(response, "sensor.hp_total_meter", "Current");
+    expect(cum).toBeDefined();
+    expect(cum!.points).toHaveLength(4);
+
+    // Positive increment: flag absent (not `false` — absent keeps the point
+    // surface clean for the renderer hash and JSON comparisons).
+    expect(cum!.points[0]!.zeroIncrement).toBeUndefined();
+
+    // Zero increment (the outage rows): flag true, emitted value untouched.
+    expect(cum!.points[1]!.rawValue).toBe(0);
+    expect(cum!.points[1]!.zeroIncrement).toBe(true);
+    expect(cum!.points[2]!.zeroIncrement).toBe(true);
+
+    // The flag rides through the cumulative mapping (toCumulativeSeries spreads
+    // the point), and the cumulative value still advances on the resumption row.
+    expect(cum!.points[3]!.zeroIncrement).toBeUndefined();
+    expect(cum!.points[3]!.value).toBe(17); // 7 + 0 + 0 + 10
+  });
+
+  it("does not stamp the flag on the sum-differencing fallback (deltas are always > 0)", () => {
+    // The legacy sum path skips `delta <= 0`, so it can never emit a zero point —
+    // the flag must stay absent there (pin: stamping lives on the rawValue === 0
+    // emission rule, not on a specific statistics field).
+    const response: LtsStatisticsResponse = {
+      results: {
+        "sensor.energy": [
+          { start: "2024-01-01T00:00:00+00:00", sum: 100, unit_of_measurement: "kWh" },
+          { start: "2024-01-02T00:00:00+00:00", sum: 105, unit_of_measurement: "kWh" },
+          { start: "2024-01-03T00:00:00+00:00", sum: 113, unit_of_measurement: "kWh" }
+        ]
+      }
+    };
+
+    const cum = mapLtsResponseToCumulativeSeries(response, "sensor.energy", "Current");
+    expect(cum).toBeDefined();
+    expect(cum!.points).toHaveLength(2);
+    expect(cum!.points.every((p) => p.zeroIncrement === undefined)).toBe(true);
+  });
+
+  it("stamps the flag on measurement-class rows whose max - min is 0", () => {
+    // The emission rule is `rawValue === 0`, field-agnostic: a measurement-class
+    // bucket with max === min emits 0 and must carry the flag too.
+    const response: LtsStatisticsResponse = {
+      results: {
+        "sensor.power_sum": [
+          { start: 1000, min: 42, max: 42 },
+          { start: 2000, min: 42, max: 50 }
+        ]
+      }
+    };
+
+    const cum = mapLtsResponseToCumulativeSeries(response, "sensor.power_sum", "Current");
+    expect(cum).toBeDefined();
+    expect(cum!.points).toHaveLength(2);
+    expect(cum!.points[0]!.rawValue).toBe(0);
+    expect(cum!.points[0]!.zeroIncrement).toBe(true);
+    expect(cum!.points[1]!.zeroIncrement).toBeUndefined();
+  });
+});
+
 describe("computeTextSummary", () => {
   it("reports higher usage correctly", () => {
     const summary = {

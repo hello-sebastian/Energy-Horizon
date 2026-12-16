@@ -15,7 +15,7 @@ import {
 import type { CardConfig } from "../../src/card/types";
 
 /**
- * The FR-908-D YAML surface (36 user-configurable parameters). The registry
+ * The FR-908-D YAML surface (37 user-configurable parameters). The registry
  * additionally carries one UX-only dummy (`show_chart`) that has no config
  * representation and is excluded from this surface.
  */
@@ -51,6 +51,7 @@ const FR_908_D_KEYS = [
   // S5 chart
   "show_forecast",
   "connect_nulls",
+  "zero_increment_as_gap",
   "show_legend",
   "show_preview_controls",
   // S6 style
@@ -100,7 +101,13 @@ const SECTION_MEMBERSHIP: Record<SectionId, string[]> = {
     "x_axis_format",
     "tooltip_format"
   ],
-  chart: ["show_forecast", "connect_nulls", "show_legend", "show_preview_controls"],
+  chart: [
+    "show_forecast",
+    "connect_nulls",
+    "zero_increment_as_gap",
+    "show_legend",
+    "show_preview_controls"
+  ],
   style: [
     "primary_color",
     "fill_current",
@@ -355,6 +362,7 @@ describe("editor field registry (SC-908-1, FR-908-D/F/B)", () => {
     expect(byKey.get("fill_reference_gradient")!.default).toBe(true);
     expect(byKey.get("fill_reference_opacity")!.default).toBe(40);
     expect(byKey.get("connect_nulls")!.default).toBe(true);
+    expect(byKey.get("zero_increment_as_gap")!.default).toBe(true);
     expect(byKey.get("show_legend")!.default).toBe(false);
     expect(byKey.get("show_preview_controls")!.default).toBe(true);
     expect(byKey.get("precision")!.default).toBe(2);

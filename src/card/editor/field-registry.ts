@@ -471,6 +471,13 @@ export const FIELD_REGISTRY: FieldRegistry = [
     default: true
   },
   {
+    key: "zero_increment_as_gap",
+    section: "chart",
+    control: { kind: "boolean" },
+    labelKey: "editor.zero_increment_as_gap",
+    default: true
+  },
+  {
     key: "show_legend",
     section: "chart",
     control: { kind: "boolean" },

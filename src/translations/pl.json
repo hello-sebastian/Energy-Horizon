@@ -115,6 +115,7 @@
   "editor.fill_reference_gradient": "Gradient wopełnienia",
   "editor.fill_reference_opacity": "Przezroczystość referencyjna",
   "editor.connect_nulls": "Łącz wartości null",
+  "editor.zero_increment_as_gap": "Pokaż zerowe przyrosty jako luki",
   "editor.show_legend": "Pokaż legendę",
   "editor.show_preview_controls": "Sterowanie podglądem",
   "editor.precision": "Dokładność (dziesiętne)",
