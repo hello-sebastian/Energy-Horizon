@@ -11,7 +11,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint --config config/eslint.config.js \"src/**/*.{ts,tsx,js,jsx}\"",
-    "deploy": "npm run build && scp -O dist/* ${DEPLOY_HOST:-ha}:${DEPLOY_PATH:-/config/www/community/Energy-Horizon/}"
+    "deploy": "npm run build && DP=\"${DEPLOY_PATH:-/config/www/community/Energy-Horizon}\" && case \"$DP\" in [!/]*|\"\") echo \"deploy: DEPLOY_PATH must be an absolute folder, got: $DP\" >&2; exit 1;; /|*/..|*/../*) echo \"deploy: refusing to clean '$DP' - DEPLOY_PATH must name a specific folder\" >&2; exit 1;; esac && ssh ${DEPLOY_HOST:-ha} \"find '$DP' -mindepth 1 -maxdepth 1 -exec rm -rf {} \\;\" && scp -O dist/* ${DEPLOY_HOST:-ha}:$DP/"
   },
   "dependencies": {
     "echarts": "^5.6.0",

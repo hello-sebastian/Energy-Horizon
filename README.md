@@ -235,11 +235,13 @@ npm run build
 scp dist/energy-horizon-card.js root@<your-ha-host>:/config/www/
 ```
 
-The `npm run deploy` script in `package.json` is preconfigured for the author's instance (SSH alias `ha` in `~/.ssh/config`). To deploy to your own instance without editing the script, override the host and/or path:
+The `npm run deploy` script in `package.json` is preconfigured for the author's instance (SSH alias `ha` in `~/.ssh/config`). It **empties the target folder first** — files left behind by HACS/marketplace installs would otherwise shadow the freshly built card — then copies `dist/*` there. To deploy to your own instance without editing the script, override the host and/or path:
 
 ```bash
-DEPLOY_HOST=root@<your-ha-host> DEPLOY_PATH=/config/www/ npm run deploy
+DEPLOY_HOST=root@<your-ha-host> DEPLOY_PATH=/config/www/community/Energy-Horizon/ npm run deploy
 ```
+
+Point `DEPLOY_PATH` at the card's own folder: everything inside it is deleted before the copy, so a parent directory (e.g. `/config/www/`) would be wiped too.
 
 ## License
 
