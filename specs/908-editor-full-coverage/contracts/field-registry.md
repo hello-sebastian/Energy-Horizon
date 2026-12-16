@@ -86,7 +86,7 @@ A descriptor may override `emit` explicitly.
 
 ## Full v1.2.0 field inventory (FR-908-D coverage)
 
-36 config-backed fields + 1 UX-only dummy (`show_chart`).
+37 config-backed fields + 1 UX-only dummy (`show_chart`).
 
 | key | section | subsection | control | default | required | visibleWhen | notes |
 |---|---|---|---|---|---|---|---|
@@ -117,6 +117,7 @@ A descriptor may override `emit` explicitly.
 | `tooltip_format` | formatting | Dates | text | — | no | — | helper |
 | `show_forecast` | chart | — | boolean | `true` | no | — | — |
 | `connect_nulls` | chart | — | boolean | `true` | no | — | — |
+| `zero_increment_as_gap` | chart | — | boolean | `true` | no | — | — |
 | `show_legend` | chart | — | boolean | `false` | no | — | — |
 | `show_preview_controls` | chart | — | boolean | `true` | no | — | — |
 | `primary_color` | style | Current series | color | — | no | — | column 1 |

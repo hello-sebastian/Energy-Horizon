@@ -91,6 +91,7 @@ Target types: `CardConfig` / `CardConfigInput` in [`src/card/types.ts`](src/card
 | `fill_reference_opacity` | number 0–100 | `40` | Same as above. |
 | `primary_color` | string | empty → card token `#119894` | Current series line, fill, and caption swatch. Use `var(--accent-color)`, `ha-accent` / `ha-primary-accent`, or `ha-primary` to follow HA theme; override `--eh-series-current` with Card Mod if needed. |
 | `connect_nulls` | boolean | `true` | Dashed visual interpolation across `null` gaps — including carry-forward-filled no-data buckets (dashed when on, gap when off); `false` = gaps on the chart. The solid line always breaks at those slots; the tooltip always shows the carried value. |
+| `zero_increment_as_gap` | boolean | `true` | Zero-increment buckets (real rows reporting `change: 0` — e.g. an unplugged device) render as gaps: dashed carrier line, no area fill — **independent of `connect_nulls`**, which governs only true-null slots; `false` = solid rendering of zeros. The solid line always breaks at those slots; the tooltip always shows the zero value. |
 | `show_legend` | boolean | `false` | Legend **only** with explicit `show_legend: true`. |
 | `show_preview_controls` | boolean | `true` (visible when not `false`) | Hides the preview controls bar (back/forward/reset + indication) when `false`; no space is reserved for it. |
 | `show_comparison_summary` | boolean | `true` (visible when not `false`) | Hides the **comparison** panel (current vs reference “to this day” + delta chip) when `false`. |
@@ -280,6 +281,7 @@ Full Luxon token table: [Luxon — formatting tokens](https://moment.github.io/l
 - **`fill_*` / `fill_*_opacity`**: fills under lines; invalid opacity → 30%.
 - **`fill_current_gradient` / `fill_reference_gradient`**: when `true`, the series fill is a vertical gradient — the top of the area is at the series fill opacity (`fill_current_opacity` / `fill_reference_opacity`), fading to 0% at the bottom; the line style, symbols and tooltips are unchanged. Default `true`; `false` = solid fill. The fill switches (`fill_current` / `fill_reference`) govern visibility and take priority: when a fill switch is `false`, no fill is rendered regardless of the gradient setting.
 - **`connect_nulls`**: adds an auxiliary series with dashed interpolation across gaps; the solid line still breaks on `null`. Carry-forward-filled no-data buckets (an open day with no consumption entry, carrying the last known cumulative) follow the same key: dashed when on, gap when off — the solid line always breaks there, and the tooltip always shows the carried value.
+- **`zero_increment_as_gap`**: on by default — buckets whose increment is zero (real rows reporting `change: 0`, e.g. an unplugged device) render as a dashed carrier line without area fill, regardless of the `connect_nulls` state (that key governs only true-null slots); the solid line breaks at those slots and the tooltip keeps the zero value. `zero_increment_as_gap: false` renders zeros as solid data (the pre-refine look).
 - **`show_legend`**: no legend by default; explicit `true` shows it.
 - **`show_preview_controls`**: on by default; `false` removes the transient-preview controls bar (and its reserved space) from the card in every context.
 
@@ -317,7 +319,7 @@ Since **v1.2.0** the visual editor covers the **full configuration surface** —
 | **Time windows** | `comparison_preset`; **Custom settings** subsection: `time_window.anchor` / `duration` / `step` / `count` / `offset` (custom preset only); **Forecast** subsection: `forecast_gap_handling` |
 | **Panels** | `show_comparison_summary`, `show_chart` (always-on, disabled — the chart is always shown), `show_forecast_total_panel`, `show_narrative_comment` |
 | **Formatting & Localization** | `language`; **Unit** subsection: `force_prefix`, `number_format`, `precision`; **Dates** subsection: `x_axis_format`, `tooltip_format` |
-| **Chart settings** | `show_forecast`, `connect_nulls`, `show_legend`, `show_preview_controls` |
+| **Chart settings** | `show_forecast`, `connect_nulls`, `zero_increment_as_gap`, `show_legend`, `show_preview_controls` |
 | **Style** | **Current series** subsection: `primary_color`, `fill_current`, `fill_current_gradient`, `fill_current_opacity`; **Reference series** subsection: `fill_reference`, `fill_reference_gradient`, `fill_reference_opacity` |
 | **Diagnostics** | `debug` |
 
@@ -331,7 +333,7 @@ Since **v1.2.0** the visual editor covers the **full configuration surface** —
 - **Time windows** — `comparison_preset`; when the preset is **custom**, the **Custom settings** subsection exposes the `time_window` block (`anchor`, `duration`, `step`, `count`, `offset`).
 - **Panels** — the panel visibility flags (`show_comparison_summary`, `show_forecast_total_panel`, `show_narrative_comment`); `show_chart` is a disabled, always-on indicator (the chart is always shown).
 - **Formatting & Localization** — `language`; the **Unit** subsection (`force_prefix`, `number_format`, `precision`) and the **Dates** subsection (`x_axis_format`, `tooltip_format`).
-- **Chart settings** — `show_forecast` (the chart line only), `connect_nulls`, `show_legend`, `show_preview_controls`.
+- **Chart settings** — `show_forecast` (the chart line only), `connect_nulls`, `zero_increment_as_gap`, `show_legend`, `show_preview_controls`.
 - **Style** — the **Current series** and **Reference series** subsections in a two-column grid (`primary_color`, `fill_current`, `fill_current_gradient`, `fill_current_opacity` / `fill_reference`, `fill_reference_gradient`, `fill_reference_opacity`).
 - **Diagnostics** — `debug`.
 
@@ -368,7 +370,7 @@ Every editor control maps **1:1** to a YAML key — what you set in the form is 
 | Formatting & Localization | Language | `language` |
 | Formatting & Localization → Unit | Unit prefix / Number format / Precision | `force_prefix` / `number_format` / `precision` |
 | Formatting & Localization → Dates | X-axis format / Tooltip format | `x_axis_format` / `tooltip_format` |
-| Chart settings | Show forecast on chart / Connect nulls / Show legend / Preview controls | `show_forecast` / `connect_nulls` / `show_legend` / `show_preview_controls` |
+| Chart settings | Show forecast on chart / Connect nulls / Show zero increment as a gap / Show legend / Preview controls | `show_forecast` / `connect_nulls` / `zero_increment_as_gap` / `show_legend` / `show_preview_controls` |
 | Style → Current series | Color / Fill / Gradient fill / Fill opacity | `primary_color` / `fill_current` / `fill_current_gradient` / `fill_current_opacity` |
 | Style → Reference series | Fill / Gradient fill / Fill opacity | `fill_reference` / `fill_reference_gradient` / `fill_reference_opacity` |
 | Diagnostics | Debug | `debug` |

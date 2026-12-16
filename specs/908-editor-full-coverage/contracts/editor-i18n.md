@@ -65,6 +65,7 @@ Non-collapsible headers emitted within a section (see [field-registry.md](./fiel
 | `editor.fill_reference_gradient` | Gradient fill |
 | `editor.fill_reference_opacity` | Reference opacity |
 | `editor.connect_nulls` | Connect nulls |
+| `editor.zero_increment_as_gap` | Show zero increment as a gap |
 | `editor.show_legend` | Show legend |
 | `editor.show_preview_controls` | Preview controls |
 | `editor.precision` | Precision (decimals) |

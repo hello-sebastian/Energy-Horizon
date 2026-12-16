@@ -66,6 +66,12 @@ description: "Task list for the chart rendering and interaction domain (902)"
 - [x] T011 Spec propagation (present tense): 902 spec — FR-902-AF, FR-902-B/FR-902-K clarifying clauses, US-902-1 scenario, `connect_nulls` default comment fix; 900 spec — fill semantics scoped to the data values consumers read, display delegated to 902 FR-902-AF (FR-900-G, US-900-3, SC-900-4); 902 plan — scope note for the #74-scoped renderer statements
 - [x] T012 User-doc sync: `README.advanced.md` + wiki `Configuration-and-Customization.md` — `connect_nulls` covers carry-forward-filled buckets (dashed when on, gap when off; the solid line always breaks; the tooltip always shows the carried value); changelog `[Unreleased]` Fixed entry
 
+### Refinement: zero-increment carrier split (FR-902-AG) — 2026-12-16
+
+- [x] T013 Zero-increment gap styling (FR-902-AG): zero-increment buckets — real recorder rows with `change: 0` / `max - min === 0` / `state === 0`, stamped `zeroIncrement: true` at ingestion (`normalizePoints`) — render through a same-name carrier split under `zero_increment_as_gap` (default `true`): the solid current/reference series null the zero-backed slots, a same-name carrier holds the frozen value always dashed with area fill 0%, independent of `connect_nulls` (which governs only true-null slots); an isolated single-slot zero run bridges to the last preceding non-null slot, multi-slot runs draw their own dashed segment; a slot is zero-backed iff it holds ≥ 1 non-filled point AND every non-filled point in the window carries the flag (mixed windows not styled); zero-backed slots are disjoint from fill-backed slots; the value-hash payload gains the `z`/`zr` provenance keys; the #87 today anchor reads the pre-null aligned value and stays. `zero_increment_as_gap: false` restores solid rendering (byte-identical to pre-refine). Red-first (Constitution III): 10 new renderer cases fail before the implementation for the intended reason; the data layer, forecast, panels, summary, tooltip values, and spec-900 gap semantics are untouched
+- [x] T014 Spec propagation (present tense): 902 spec — FR-902-AG, FR-902-B/FR-902-K clarifying clauses, US-902-1 scenario, YAML sample + DTO key; 902 plan — scope note; 904 spec — chart-settings key list; 908 spec + companion docs — FR-908-D/F, field registry, data model, i18n table, quickstart
+- [x] T015 User-doc sync: `README.advanced.md` + wiki `Configuration-and-Customization.md` — `zero_increment_as_gap` chart-settings entry; changelog `[Unreleased]` Added entry
+
 ---
 
 ## Notes

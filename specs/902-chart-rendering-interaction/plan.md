@@ -66,6 +66,10 @@ The renderer is **not** changed (scope: this refinement — the later FR-902-AF 
 
 `src/card/echarts-renderer.ts` is also changed by the filled-bucket refinement (FR-902-AF in `spec.md`): fill-backed (carry-forward-filled) current-series slots render through a two-series split — the solid series nulls them and a same-name carrier series carries the held value (dashed line with `connect_nulls: true`, gap with `false`). The scoping statements above ("the renderer is **not** changed"; "out of scope: `src/card/echarts-renderer.ts`") hold for THIS refinement: the carrier split consumes the same `labels` argument and leaves the row-label flow untouched — the two changes are disjoint.
 
+### Scope note — zero-increment carrier split (FR-902-AG)
+
+`src/card/echarts-renderer.ts` also implements the zero-increment refinement (FR-902-AG in `spec.md`): zero-increment buckets — real recorder rows whose emitted value is zero, stamped with a `zeroIncrement: true` provenance flag at ingestion — render through the same two-series same-name split: the solid series nulls the zero-backed slots and a same-name carrier holds the frozen value always dashed (area fill 0%), independent of `connect_nulls`, which governs only true-null slots. Zero-backed slots are disjoint from fill-backed slots by construction (ALL predicate over the slot window). The #74-scoping statements above stay untouched: the mechanism consumes the same `labels` argument and leaves the row-label flow unchanged.
+
 ## File Structure
 
 | File | Change |

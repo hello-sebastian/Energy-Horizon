@@ -20,6 +20,7 @@ The card renders a line-based comparison chart using **Apache ECharts 5.x** (mod
 |---|---|
 | Full timeline axis | All `timeline[]` slots shown as X-axis categories regardless of data availability |
 | Line gaps | `connectNulls: false` on solid series; `null` slots cause visible breaks |
+| Zero-increment buckets | `zero_increment_as_gap: true` (default): the solid series breaks; a same-name dashed carrier without area fill holds the frozen value — independent of `connect_nulls`, which governs only true-null slots (FR-902-AG) |
 | "Today" marker | `markLine` (dashed vertical) + `markPoint` (dots) via ECharts API only; no direct Canvas calls |
 | Area fill | `areaStyle` per series, configurable opacity, does not affect line opacity |
 | Forecast line | Separate dashed series from "now" slot to last slot; no fill |
@@ -85,6 +86,7 @@ fill_reference: false             # optional; default false
 fill_reference_gradient: true     # optional; default true — vertical gradient fill for the reference series when `fill_reference` is enabled; `false` = solid fill
 fill_reference_opacity: 40        # optional; 0–100; default 40
 connect_nulls: true               # optional; default true
+zero_increment_as_gap: true       # optional; default true — zero-increment buckets render as gaps (dashed carrier, no fill), independent of `connect_nulls`; `false` = solid rendering
 show_forecast: true               # optional; default true (alias: forecast)
 show_legend: false                # optional; default false (strict ===true to enable)
 x_axis_format: "yyyy-MM-dd"      # optional; card-level only; Luxon-compatible subset
@@ -144,6 +146,7 @@ As a user viewing a year-over-year comparison with daily aggregation and gaps in
 4. **Given** `aggregation: week` or `aggregation: month` with missing buckets, **When** the chart renders, **Then** all weeks/months of the period appear; lines break at missing slots.
 5. **Given** the reference series has data gaps, **When** the chart renders, **Then** the reference series also shows breaks independently of the current series; the X-axis remains complete.
 6. **Given** a carry-forward-filled no-data bucket (no real consumption entry in the bucket; the held cumulative from a data-layer fill or the renderer NOW carry-forward), **When** the chart renders, **Then** it renders dashed with `connect_nulls` on, or as a gap with it off — distinguishable from real data at a glance (the solid line breaks there, no area fill); the tooltip retains the carried value; the data layer, panel, summary, forecast, and today anchors are unaffected (FR-902-AF).
+7. **Given** real zero-increment buckets (e.g. an unplugged device reporting `change: 0` for months), **When** the chart renders with `zero_increment_as_gap` on (the default), **Then** those buckets render as a dashed carrier without area fill regardless of the `connect_nulls` state — the solid line breaks there; the tooltip retains the zero value; the data layer, panel, summary, forecast, and today anchors are unaffected; with `zero_increment_as_gap: false` they render as solid data (FR-902-AG).
 
 ---
 
@@ -255,7 +258,7 @@ As a developer reviewing the renderer, I need all chart elements to be expressed
 
 - **FR-902-A (Full timeline axis)**: The X-axis MUST display all `timeline[]` slots (indices 0..N-1) as categories regardless of data availability. Missing data slots MUST produce visible gaps in the line (`connectNulls: false` on solid series), not straight-line interpolation.
 
-- **FR-902-B (Line gap overlay)**: When `connect_nulls: true` is set in YAML, the renderer MAY draw an additional dashed/interpolated overlay through null-valued slots to suggest continuity, but MUST NOT remove gaps from the primary solid series. The overlay bridges real null blocks; fill-backed (carry-forward-filled) slots render per FR-902-AF — the overlay does not apply to them and the two mechanisms are disjoint by construction.
+- **FR-902-B (Line gap overlay)**: When `connect_nulls: true` is set in YAML, the renderer MAY draw an additional dashed/interpolated overlay through null-valued slots to suggest continuity, but MUST NOT remove gaps from the primary solid series. The overlay bridges real null blocks; fill-backed (carry-forward-filled) slots render per FR-902-AF and zero-backed slots (FR-902-AG) render per their own mechanism — the overlay does not apply to either, and the overlay input is unaffected by zero-increment provenance (zero slots hold real values there).
 
 - **FR-902-C (Today marker — implementation)**: The "today" marker (dashed vertical line and series dots) MUST be realized exclusively through ECharts built-in mechanisms (`markLine`, `markPoint`). Zero direct Canvas API calls are permitted for marker rendering.
 
@@ -273,7 +276,7 @@ As a developer reviewing the renderer, I need all chart elements to be expressed
 
 - **FR-902-J (Grid lines)**: Vertical grid lines MUST be disabled. Horizontal grid lines, X-axis ticks, and X-axis labels MUST remain visible.
 
-- **FR-902-K (Tooltip)**: Tooltip MUST operate in axis-pointer mode covering all series simultaneously — including the same-name carrier series (FR-902-AF): the series-name filter admits it, and at a fill-backed slot the tooltip shows the carried value (the solid series' null item is skipped, so each fill slot renders exactly one row). `tooltip.appendTo` MUST reference the card container element inside Shadow DOM (never `document.body`). Tooltip slot MUST be resolved from `axisValue` against `fullTimeline`, not from `dataIndex` of the forecast or any sparse series.
+- **FR-902-K (Tooltip)**: Tooltip MUST operate in axis-pointer mode covering all series simultaneously — including the same-name carrier series (FR-902-AF): the series-name filter admits it, and at a fill-backed slot the tooltip shows the carried value (the solid series' null item is skipped, so each fill slot renders exactly one row). Zero-backed slots (FR-902-AG) follow the same rule — the solid series' null item is skipped and the zero carrier renders exactly one row. `tooltip.appendTo` MUST reference the card container element inside Shadow DOM (never `document.body`). Tooltip slot MUST be resolved from `axisValue` against `fullTimeline`, not from `dataIndex` of the forecast or any sparse series.
 
 - **FR-902-L (Legend)**: Legend is enabled only when `show_legend === true` (strict equality). After the `finished` event, the renderer measures the legend's rendered height and sets `grid.top` and container `min-height` accordingly, then calls `resize()`, so the plot area is not compressed by a tall legend.
 
@@ -317,12 +320,14 @@ As a developer reviewing the renderer, I need all chart elements to be expressed
 
 - **FR-902-AF (Filled-bucket rendering — carrier split)**: Current-series slots backed by carry-forward (no real consumption entry in the bucket; the held cumulative comes from the data-layer fill or the renderer NOW carry-forward) render as a carrier series split from the solid series, sharing the series name: with `connect_nulls: true` a dashed line without area fill; with `connect_nulls: false` invisible (a gap). An isolated single-slot fill run renders under `connect_nulls: true` as a dashed segment bridging to the last preceding slot with a non-null value — the same matrix outcome as multi-slot runs; under `false` the gap applies. The solid series visibly breaks at filled slots (FR-902-A); the tooltip shows the carried value (FR-902-K); the legend keeps one entry (FR-902-AE). The data-layer values, panel, summary, forecast, and today anchors are unaffected by the split.
 
+- **FR-902-AG (Zero-increment rendering — carrier split)**: Slots backed by real zero-increment buckets — actual recorder rows whose emitted value is zero (`change: 0`, `max - min === 0`, or `state === 0`; the point carries a `zeroIncrement: true` provenance flag stamped at ingestion, independent of the `filled` flag) — render as a carrier series split from the solid series, sharing the series name: ALWAYS dashed with no area fill (opacity 0), regardless of `connect_nulls`, which governs only true-null slots. The solid series visibly breaks at zero-backed slots (FR-902-A); an isolated single-slot zero run draws a bridge segment to the last preceding non-null slot (the FR-902-AF bridge rule), multi-slot runs draw their own dashed segment at the frozen level. A slot is zero-backed iff it contains ≥ 1 non-filled point AND every non-filled point in the slot window carries `zeroIncrement: true` (a mixed window such as `change: 5, 0, 5` consumed energy and is NOT styled); zero-backed and fill-backed slots are disjoint by construction. `zero_increment_as_gap: false` turns the mechanism off — zero buckets render as solid data (pre-refine behavior). The data-layer values, panel, summary, forecast, tooltip values, and today anchors are unaffected by the split (the anchor reads the pre-null aligned value).
+
 ---
 
 ## Key Entities
 
 - **`EChartsRenderer`**: Implements `ChartRenderer`. Manages ECharts instance lifecycle, `ResizeObserver`, and `finished`-event legend sync. Source: `src/card/echarts-renderer.ts`.
-- **`ChartRendererConfig`**: Input DTO containing `primaryColor`, `fillCurrent`, `fillCurrentOpacity`, `fillReference`, `fillReferenceOpacity`, `connectNulls`, `showForecast`, `forecastTotal`, `showLegend`, `unit`, `periodLabel`, `referencePeriodStart`, and aggregation/format overrides. The today-slot reference value (delta segment endpoint, tooltip reference row) is read from the chart's own aligned reference series via the containment read (`referenceCumulativeAtComparisonMoment` in `src/card/timeline/reference-alignment.ts`) — equality with the panel is by construction (shared `comparisonMoment` + shared bucket-boundary rule, FR-902-AC); no panel-value sync field exists in the DTO.
+- **`ChartRendererConfig`**: Input DTO containing `primaryColor`, `fillCurrent`, `fillCurrentOpacity`, `fillReference`, `fillReferenceOpacity`, `connectNulls`, `zeroIncrementAsGap`, `showForecast`, `forecastTotal`, `showLegend`, `unit`, `periodLabel`, `referencePeriodStart`, and aggregation/format overrides. The today-slot reference value (delta segment endpoint, tooltip reference row) is read from the chart's own aligned reference series via the containment read (`referenceCumulativeAtComparisonMoment` in `src/card/timeline/reference-alignment.ts`) — equality with the panel is by construction (shared `comparisonMoment` + shared bucket-boundary rule, FR-902-AC); no panel-value sync field exists in the DTO.
 - **`ComparisonSeries`**: Array of `{ values: (number | null)[], role: 'current' | 'reference' | 'contextual', windowIndex: number }` aligned to `timeline[]`.
 - **`ECOption` (adapter)**: Internal function producing an ECharts `ECBasicOption` from `ComparisonSeries`, `timeline[]`, `ChartRendererConfig`, and `labels`.
 - **`findTimelineSlotContainingInstant`**: Function in `src/card/axis/now-marker-slot.ts` computing the "now" slot index from `Date.now()` against `timeline[]` in the HA time zone.

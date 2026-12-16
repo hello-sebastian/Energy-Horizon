@@ -87,6 +87,9 @@ Since **v1.2.0** the Lovelace **visual editor** covers the **full configuration 
 | `fill_current_opacity` | number (0–100) | `40` | Percent opacity for current fill | Out of range resets to default | — |
 | `fill_reference_opacity` | number (0–100) | `40` | Percent opacity for reference fill | Out of range resets to default | — |
 | `connect_nulls` | boolean | `true` | Adds a **dashed overlay** bridging null gaps — including carry-forward-filled no-data buckets (dashed when on, gap when off; solid line still breaks; tooltip retains the carried value) | Visual interpolation only | [Aggregation and Axis Labels](Aggregation-and-Axis-Labels) |
+| `zero_increment_as_gap` | boolean | `true` | Zero-increment buckets (real rows reporting `change: 0`, e.g. an unplugged device) render as **gaps** — dashed carrier line, no area fill — regardless of `connect_nulls` (which governs only true-null slots); `false` = solid rendering. Solid line breaks at those slots; tooltip keeps the zero value | Rendering only — values untouched | [Aggregation and Axis Labels](Aggregation-and-Axis-Labels) |
+
+**Zeros vs missing data:** a zero increment is **real data** — the recorder reported that consumption did not increase (e.g. an unplugged device); missing data is the **absence** of a record (a carry-forward fill may hold the last known value there). `zero_increment_as_gap` and `connect_nulls` only change how these slots **look** (dashed carrier vs solid vs gap) — the values panels, summary, forecast, and tooltips read never change.
 
 **Migration (default series color):** If you preferred the old look where the current series followed Home Assistant **`--primary-color`** without setting YAML, add e.g. `primary_color: ha-primary` or `primary_color: var(--primary-color)`.
 
@@ -165,7 +168,7 @@ Since **v1.2.0** the Lovelace visual editor covers the **full configuration surf
 | **Time windows** | `comparison_preset`; **Custom settings** subsection: `time_window.anchor` / `duration` / `step` / `count` / `offset` (custom preset only) |
 | **Panels** | `show_comparison_summary`, `show_chart` (always-on, disabled — the chart is always shown), `show_forecast_total_panel`, `show_narrative_comment` |
 | **Formatting & Localization** | `language`; **Unit** subsection: `force_prefix`, `number_format`, `precision`; **Dates** subsection: `x_axis_format`, `tooltip_format` |
-| **Chart settings** | `show_forecast`, `connect_nulls`, `show_legend`, `show_preview_controls` |
+| **Chart settings** | `show_forecast`, `connect_nulls`, `zero_increment_as_gap`, `show_legend`, `show_preview_controls` |
 | **Style** | **two-column grid** — **Current series** subsection (first column): `primary_color`, `fill_current`, `fill_current_gradient`, `fill_current_opacity`; **Reference series** subsection (second column): `fill_reference`, `fill_reference_gradient`, `fill_reference_opacity`; components of the same feature sit in the same row |
 | **Diagnostics** | `debug` |
 
@@ -223,7 +226,7 @@ Every editor control maps **1:1** to a YAML key — what you set in the form is 
 | Formatting & Localization | Language | `language` |
 | Formatting & Localization → Unit | Unit prefix / Number format / Precision | `force_prefix` / `number_format` / `precision` |
 | Formatting & Localization → Dates | X-axis format / Tooltip format | `x_axis_format` / `tooltip_format` |
-| Chart settings | Show forecast on chart / Connect nulls / Show legend / Preview controls | `show_forecast` / `connect_nulls` / `show_legend` / `show_preview_controls` |
+| Chart settings | Show forecast on chart / Connect nulls / Show zero increment as a gap / Show legend / Preview controls | `show_forecast` / `connect_nulls` / `zero_increment_as_gap` / `show_legend` / `show_preview_controls` |
 | Style → Current series | Color / Fill / Gradient fill / Fill opacity | `primary_color` / `fill_current` / `fill_current_gradient` / `fill_current_opacity` |
 | Style → Reference series | Fill / Gradient fill / Fill opacity | `fill_reference` / `fill_reference_gradient` / `fill_reference_opacity` |
 | Diagnostics | Debug | `debug` |
