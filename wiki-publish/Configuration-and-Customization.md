@@ -45,6 +45,7 @@ If you came here from the project README:
 |-----|------|---------|--------------|-------------------------|---------|
 | `show_forecast` | boolean | `true` | Show the forecast **line on the chart** *when forecast can be computed* | Controls the chart line only — the Forecast \| Total panel is separate (`show_forecast_total_panel`). The line can be hidden even when true (data gating rules) | [Forecast and Data Internals](Forecast-and-Data-Internals) |
 | `forecast` | boolean | — | Alias for `show_forecast` | Prefer `show_forecast` to avoid ambiguity | [Releases and Migration](Releases-and-Migration) |
+| `forecast_gap_handling` | `zero` \| `ignore` | `zero` | How filled (carry-forward) data-gap buckets participate in the forecast: `zero` counts them as flat zero consumption; `ignore` excludes them from the forecast computation | Forecast-only scope — chart, panels, and tooltip render filled buckets identically in both modes. Invalid → `zero` (console note with `debug`) | [Forecast and Data Internals](Forecast-and-Data-Internals) |
 
 ---
 
@@ -87,7 +88,7 @@ Since **v1.2.0** the Lovelace **visual editor** covers the **full configuration 
 | `fill_current_opacity` | number (0–100) | `40` | Percent opacity for current fill | Out of range resets to default | — |
 | `fill_reference_opacity` | number (0–100) | `40` | Percent opacity for reference fill | Out of range resets to default | — |
 | `connect_nulls` | boolean | `true` | Adds a **dashed overlay** bridging null gaps — including carry-forward-filled no-data buckets (dashed when on, gap when off; solid line still breaks; tooltip retains the carried value) | Visual interpolation only | [Aggregation and Axis Labels](Aggregation-and-Axis-Labels) |
-| `zero_increment_as_gap` | boolean | `true` | Zero-increment buckets (real rows reporting `change: 0`, e.g. an unplugged device) render as **gaps** — dashed carrier line, no area fill — regardless of `connect_nulls` (which governs only true-null slots); `false` = solid rendering. Solid line breaks at those slots; tooltip keeps the zero value | Rendering only — values untouched | [Aggregation and Axis Labels](Aggregation-and-Axis-Labels) |
+| `zero_increment_as_gap` | boolean | `true` | Zero-increment buckets (real rows reporting `change: 0`, e.g. an unplugged device) render as **gaps** — dashed carrier line, no area fill — regardless of `connect_nulls` (which governs only true-null and carry-forward-filled slots); `false` = solid rendering. Solid line breaks at those slots; tooltip keeps the zero value | Rendering only — values untouched | [Aggregation and Axis Labels](Aggregation-and-Axis-Labels) |
 
 **Zeros vs missing data:** a zero increment is **real data** — the recorder reported that consumption did not increase (e.g. an unplugged device); missing data is the **absence** of a record (a carry-forward fill may hold the last known value there). `zero_increment_as_gap` and `connect_nulls` only change how these slots **look** (dashed carrier vs solid vs gap) — the values panels, summary, forecast, and tooltips read never change.
 
@@ -165,7 +166,7 @@ Since **v1.2.0** the Lovelace visual editor covers the **full configuration surf
 | Section | Keys |
 |---------|------|
 | **General** | `entity`, `show_title` + `title`, `show_icon` + `icon`, `interpretation` + `neutral_threshold`, `aggregation` |
-| **Time windows** | `comparison_preset`; **Custom settings** subsection: `time_window.anchor` / `duration` / `step` / `count` / `offset` (custom preset only) |
+| **Time windows** | `comparison_preset`; **Custom settings** subsection: `time_window.anchor` / `duration` / `step` / `count` / `offset` (custom preset only); **Forecast** subsection: `forecast_gap_handling` |
 | **Panels** | `show_comparison_summary`, `show_chart` (always-on, disabled — the chart is always shown), `show_forecast_total_panel`, `show_narrative_comment` |
 | **Formatting & Localization** | `language`; **Unit** subsection: `force_prefix`, `number_format`, `precision`; **Dates** subsection: `x_axis_format`, `tooltip_format` |
 | **Chart settings** | `show_forecast`, `connect_nulls`, `zero_increment_as_gap`, `show_legend`, `show_preview_controls` |
@@ -190,7 +191,7 @@ Since **v1.2.0** the Lovelace visual editor covers the **full configuration surf
 | Style | [Chart styling (fills, colors, gaps)](#chart-styling-fills-colors-gaps) |
 | Diagnostics | [Debug](#debug) |
 
-**Field helper texts:** ten fields render a short helper text below the control — a one-line UX hint (format + example where the syntax is non-trivial); the full reference stays in the wiki. The fields and what the helper explains:
+**Field helper texts:** eleven fields render a short helper text below the control — a one-line UX hint (format + example where the syntax is non-trivial); the full reference stays in the wiki. The fields and what the helper explains:
 
 | Field | Helper explains |
 |-------|-----------------|
@@ -201,6 +202,7 @@ Since **v1.2.0** the Lovelace visual editor covers the **full configuration surf
 | `time_window.step` | the spacing between windows, going back (`1y`, `1M`, `1w`, `1d`, `1h`) |
 | `time_window.count` | that 1 = current only, 2 = current + reference, 3+ adds context series |
 | `time_window.offset` | that it shifts the anchor in calendar time — ISO 8601 format (e.g. `P4M4D`, `-P2M`) |
+| `forecast_gap_handling` | that "Count as zero" counts gap-filled buckets as zero consumption; "Ignore" excludes them from the forecast |
 | `precision` | that it is the number of decimal places in values and tooltips |
 | `x_axis_format` | Luxon tokens (e.g. `cccc`, `dd LLL yyyy HH:mm`) — disables adaptive labels |
 | `tooltip_format` | Luxon tokens (e.g. `cccc`, `dd LLL yyyy HH:mm`) |
@@ -220,6 +222,7 @@ Every editor control maps **1:1** to a YAML key — what you set in the form is 
 | General | Aggregation | `aggregation` |
 | Time windows | Comparison preset | `comparison_preset` |
 | Time windows → Custom settings | Anchor / Duration / Step / Count / Offset | `time_window.anchor` / `time_window.duration` / `time_window.step` / `time_window.count` / `time_window.offset` |
+| Time windows → Forecast | Gap handling | `forecast_gap_handling` |
 | Panels | Show comparison summary | `show_comparison_summary` |
 | Panels | Show forecast & reference total panel | `show_forecast_total_panel` |
 | Panels | Show narrative comment | `show_narrative_comment` |

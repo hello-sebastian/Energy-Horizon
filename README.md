@@ -4,7 +4,7 @@ Elegant energy comparisons for Home Assistant dashboards — **cumulative usage*
 
 ![Home Assistant version](https://img.shields.io/badge/Home%20Assistant-2024.6%2B-blue?style=for-the-badge&color=%2300c29e&logo=homeassistant&logoColor=white)&ensp;
 ![Marketplace / HACS](https://img.shields.io/badge/Marketplace%20%2F%20HACS-Default-orange?style=for-the-badge)  
-![Release](https://img.shields.io/badge/version-1.3.1-informational?style=for-the-badge&color=%2300c29e)&ensp;
+![Release](https://img.shields.io/badge/version-1.4.0-informational?style=for-the-badge&color=%2300c29e)&ensp;
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-green.svg?style=for-the-badge&color=%2300c29e)](https://www.gnu.org/licenses/gpl-3.0)&ensp;
 [![GitHub Repo stars](https://img.shields.io/github/stars/hello-sebastian/Energy-Horizon?style=for-the-badge&logo=github&label=Star%20this%20repo&color=gold&link=https%3A%2F%2Fgithub.com%2Fhello-sebastian%2FEnergy-Horizon)](https://github.com/hello-sebastian/Energy-Horizon)
 
@@ -146,7 +146,7 @@ What each section configures:
 - **Time windows** — the comparison preset; when the preset is **custom**, a **Custom settings** subsection exposes the `time_window` block (`anchor`, `duration`, `step`, `count`, `offset`); the **Forecast** subsection exposes `forecast_gap_handling` (how filled data-gap buckets participate in the forecast).
 - **Panels** — which card panels are visible (comparison summary, forecast & reference total, narrative comment).
 - **Formatting & Localization** — the card language, unit prefix, number format, precision, and the Luxon date formats for the axis and tooltip.
-- **Chart settings** — the forecast line, null-gap bridging, and the legend.
+- **Chart settings** — the forecast line, null-gap bridging, zero-increment rendering (`zero_increment_as_gap`), and the legend.
 - **Style** — the current/reference series colors and fills, including the per-series gradient fill toggles (two-column layout).
 - **Diagnostics** — the `debug` flag for extra console output.
 

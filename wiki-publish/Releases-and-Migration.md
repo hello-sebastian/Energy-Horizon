@@ -21,6 +21,19 @@ Cross-check option names against [Configuration and Customization](Configuration
 
 ## Notable behavior changes
 
+### 1.4.0 — Zero-as-gap rendering, gap-aware forecast, and #87 agreement
+
+- **No breaking changes:** no renamed or removed options; both new keys default to sensible values. Displayed values do change where the #87 fix corrects stale-data reads — see the migration note below.
+- **Zero-increment buckets render as gaps (new `zero_increment_as_gap`, default `true`):** buckets where the recorder reported a real `change: 0` (e.g. an unplugged device) now render as gaps — dashed carrier line, no area fill — regardless of `connect_nulls`; the tooltip keeps the zero value. `zero_increment_as_gap: false` restores the previous solid rendering. Data values are unchanged.
+- **Gap-aware forecast (new `forecast_gap_handling`, default `"zero"`):** carry-forward-filled buckets count as zero consumption in the forecast by default; `"ignore"` excludes them and reproduces the pre-1.4.0 forecast exactly. Chart, panels, and tooltip are unaffected by the mode.
+- **Panel / delta / tooltip agreement (#87):** the "TO THIS DAY" panel, the chart delta segment, and the tooltip now derive from one shared comparison moment and agree by construction; empty buckets in the current window are filled with the last known cumulative held flat (carry-forward now applies at hourly grain too). **Migration note:** for configs with stale or skewed LTS data the displayed values change — in the reported configuration the reference moves from 137.784 to the today-slot reference and the delta flips from +24.351 (+17.67 %) to −13.191 (−7.5 %), with the chip color and narrative flipping too. Users on the default `"zero"` also see forecast values change.
+- **Performance (#80):** unchanged live updates skip redundant work — ~5 800× faster per unchanged update at the 5 000-point cap; rendering and outputs unchanged.
+- **Time-zone correctness (#79):** month slots now build in the card's time zone instead of the browser's — fixes spurious or shifted month labels and an off-by-one forecast denominator when the two zones differ.
+
+### 1.3.1 — Color-picker preset crash fix (#78)
+
+- **Chart no longer blank with color-picker presets (#78, 1.3.0 regression):** the theme-color token names emitted by the editor's color picker (`primary`, `accent`, …) are now resolved to the active HA theme's palette colors instead of being rejected by the renderer; any value that cannot be parsed falls back to the card's brand default instead of crashing the paint.
+
 ### 1.3.0 — Transient preview & picker discoverability (909, 910)
 
 - **No breaking changes:** no renamed, removed, or re-scoped options — existing YAML works unchanged, and the tech-debt program (911) left the configuration schema, i18n keys, rendering, and public API untouched.

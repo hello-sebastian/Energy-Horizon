@@ -93,6 +93,8 @@ If any condition fails, forecast is **disabled** even if `show_forecast: true`.
 
 > **Line vs. panel:** `show_forecast` controls **only** the forecast **line on the chart**. The **Forecast | Total** panel is gated by the same data conditions plus `show_forecast_total_panel` (not `false`) — it is **independent** of `show_forecast`. Hiding the line does not hide the panel, and vice versa.
 
+> **Filled gaps and the forecast:** buckets with no consumption entry are carry-forward-filled (the last known cumulative value held flat — zero consumption). `forecast_gap_handling` decides how they count toward the forecast: `"zero"` (default) counts each filled bucket as a completed bucket with zero consumption; `"ignore"` excludes filled buckets from the forecast computation (reproduces the pre-1.4.0 forecast exactly). The mode is forecast-only — the chart, panels, and tooltip render filled buckets identically either way. See [Configuration and Customization](Configuration-and-Customization).
+
 ### Confidence tiers
 
 When enabled, confidence is derived from period progress:
