@@ -1,10 +1,33 @@
 {
   "schema_version": "1.0",
   "extensions": {
-    "bug": {
-      "version": "1.0.0",
+    "refine": {
+      "version": "0.4.0-beta",
       "source": "local",
-      "manifest_hash": "sha256:1d0da5458f3c18ff08cf1602d88cecc33fad07068208951fb7128090cfa90c90",
+      "manifest_hash": "sha256:d8607558438c93e1b1a7833b05dd697cb399f12c0057b9b483e047ca195bf9bb",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {
+        "opencode": [
+          "speckit.refine.default",
+          "speckit.refine",
+          "speckit.refine.quick",
+          "speckit.refine.standard",
+          "speckit.refine.careful",
+          "speckit.refine.config",
+          "speckit.refine.resume"
+        ]
+      },
+      "registered_skills": [],
+      "installed_at": "2026-12-18T20:36:20.225345+00:00"
+    },
+    "bug": {
+      "version": "1.0.2",
+      "source": {
+        "kind": "catalog",
+        "catalog": "default"
+      },
+      "manifest_hash": "sha256:00ec851a8e57713e9d65401e4c7fa5b4fa4a689decacb0b654ba5411c653b647",
       "enabled": true,
       "priority": 10,
       "registered_commands": {
@@ -14,17 +37,16 @@
           "speckit.bug.test"
         ]
       },
-      "registered_skills": [
-        "speckit-bug-assess",
-        "speckit-bug-fix",
-        "speckit-bug-test"
-      ],
+      "registered_skills": [],
       "installed_at": "2026-10-30T20:04:07.324218+00:00"
     },
     "assess": {
-      "version": "1.0.1",
-      "source": "local",
-      "manifest_hash": "sha256:a1c87d9ce8088e7865f1d352137777a693b0595ccc310957c7c051a604ca1db2",
+      "version": "1.0.3",
+      "source": {
+        "kind": "catalog",
+        "catalog": "default"
+      },
+      "manifest_hash": "sha256:befbb949a0d930de49512dfc0319adb10be6573360dec1d6144dffb95b968231",
       "enabled": true,
       "priority": 10,
       "registered_commands": {
@@ -36,30 +58,8 @@
           "speckit.assess.decide"
         ]
       },
-      "registered_skills": [
-        "speckit-assess-intake",
-        "speckit-assess-research",
-        "speckit-assess-define",
-        "speckit-assess-shape",
-        "speckit-assess-decide"
-      ],
-      "installed_at": "2026-11-05T11:14:01.336192+00:00"
-    },
-    "refine": {
-      "version": "0.3.0-beta",
-      "source": "local",
-      "manifest_hash": "sha256:590cfce8cbf04e783c097b5cb93e9b6c77db3f5419b7c3a426ae7b18710e86c9",
-      "enabled": true,
-      "priority": 10,
-      "registered_commands": {
-        "opencode": [
-          "speckit.refine.quick",
-          "speckit.refine.standard",
-          "speckit.refine.careful"
-        ]
-      },
       "registered_skills": [],
-      "installed_at": "2026-12-12T14:02:47.194858+00:00"
+      "installed_at": "2026-11-05T11:14:01.336192+00:00"
     }
   }
 }

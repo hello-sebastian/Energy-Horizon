@@ -8,14 +8,14 @@ Where:
 - `<stage>` is `plan` or `impl`
 - `<N>` is the 1-based iteration integer (`1`, `2`, ...)
 - `<role>` is one of:
-  - Stage `plan`: `plan-unified`, `plan-architect`, `plan-qa`, `plan-ssot`
-  - Stage `impl`: `code-unified`, `code-architect`, `code-qa`, `code-ssot`
+  - Stage `plan`: `plan-unified`, `plan-architect`, `plan-qa`, `plan-ssot`, `plan-ux`
+  - Stage `impl`: `code-unified`, `code-architect`, `code-qa`, `code-ssot`, `code-ux`
 
 ## Mandatory Output Format
 
 ```markdown
 VERDICT: APPROVED | CHANGES_REQUESTED | ESCALATE_TO_FULL_SDD
-ROLE: <plan-unified | plan-architect | plan-qa | plan-ssot | code-unified | code-architect | code-qa | code-ssot>
+ROLE: <plan-unified | plan-architect | plan-qa | plan-ssot | plan-ux | code-unified | code-architect | code-qa | code-ssot | code-ux>
 STAGE: <plan | impl>
 ITERATION: <N>
 
@@ -41,3 +41,4 @@ ITERATION: <N>
    - `plan-*` reviewers evaluate plan quality, diagnosis, target state, task atomicity/ordering, and scope — do NOT micromanage line-by-line code implementation details.
    - `code-*` reviewers verify implementation fidelity against `[T-NNN]` tasks, code quality, patterns, duplication, bugs, optimization, tests, and SSOT sync — do NOT re-litigate approved plan direction unless a scope breach or hidden defect is uncovered.
 5. **No File Edits by Reviewers:** Reviewers are strictly read-only. Never modify repository files or `plan.md`.
+6. **Delta Discipline (Iteration ≥ 2):** In iteration 2 and every later iteration, the reviewer verifies **primarily** the closure of the previous iteration's `[BLOCKER]`s and the diff introduced by the fixes. Do NOT raise new cosmetic blockers on code that was not touched by the remediation; cosmetic observations on unchanged code are `[WARN]` at most (and `[WARN]`-only under `pragmatic`/`balanced` per `core/review-principles.md` §6).

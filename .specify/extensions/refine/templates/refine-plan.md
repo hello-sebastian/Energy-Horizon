@@ -3,6 +3,9 @@ slug: "{{SLUG}}"
 created_at: "{{CREATED_AT}}"
 feature_dir: "{{FEATURE_DIR}}"
 profile: "{{PROFILE}}"
+artifacts_location: "{{ARTIFACTS_LOCATION}}"
+review_strictness: "{{STRICTNESS}}"
+ux_review: "{{UX_REVIEW}}"
 status: drafting
 plan_review_iter: 0
 impl_review_iter: 0

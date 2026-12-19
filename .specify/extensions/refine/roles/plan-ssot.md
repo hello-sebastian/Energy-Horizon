@@ -10,7 +10,7 @@ Apply `core/review-principles.md` and `core/review-contract.md` strictly.
 
 ## Plan Review Checklist
 
-Raise `[BLOCKER]` on any failure:
+Apply severity according to active review_strictness in core/review-principles.md:
 
 1. **Exact Feature Mapping & Context Alignment:**
    - Confirm `<FEATURE_DIR>` is the exact SpecKit feature directory owning the modified behavior.

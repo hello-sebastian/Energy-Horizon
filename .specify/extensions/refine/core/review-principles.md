@@ -35,3 +35,28 @@ SpecKit feature documents (`spec.md`, `plan.md`, `tasks.md`) represent the **cur
 - Cite exact file paths, symbol names, task IDs (`[T-NNN]`), line numbers, test commands, or spec sections.
 - Never invent hypothetical issues without verifying the actual repository files.
 - Reviewers NEVER modify repository files or `plan.md`.
+
+## 6. Review Strictness (`pragmatic | balanced | strict`)
+
+Severity of every finding is calibrated against the active `review_strictness` value (resolved config key, mirrored in `plan.md` frontmatter):
+
+- **`pragmatic`**: `[BLOCKER]` ONLY for functional bugs, security defects, failing tests, violated User Constraints, Scope Gate breaches, or contradictions with `spec.md`. Everything else (DRY, style, minor optimizations, copy preferences) MUST be reported as `[WARN]`.
+- **`balanced`**: standard checklist, but pure cosmetics, styling, and subjective copy choices are `[WARN]`, never `[BLOCKER]`.
+- **`strict`**: full checklist applies — patterns, DRY, and optimization issues may be `[BLOCKER]` when they objectively harm maintainability or correctness.
+
+## 7. No Test Execution During Plan Stage
+
+- During Discovery (State 1), Plan Drafting (State 3), and Plan Review (State 4) it is **forbidden** to run test or build commands (`npm test`, `pytest`, `make build`, CI invocations, etc.). The plan stage is strictly read-only analysis.
+- A proposed test command must be verified **statically** against project configuration: `package.json` scripts, `pyproject.toml`, `Makefile`, or CI workflow files. If the command cannot be traced to a real configuration entry, report it as a finding instead of "running it to check".
+
+## 8. Security Boundary vs. Leaf-Level Security Defect
+
+- Changes that alter AuthN/AuthZ mechanisms, trust boundaries, permission models, or session handling are **out of scope for refine**: return `VERDICT: ESCALATE_TO_FULL_SDD`.
+- Local security defects inside an in-scope feature (missing input validation/sanitization, XSS/SQLi/command injection, secret or PII leakage into logs, dangerous regexes/ReDoS) are in scope and are `[BLOCKER]` findings at every strictness level.
+
+## 9. Role Conflict Resolution Hierarchy
+
+When reviewers return conflicting `[BLOCKER]`s, the higher-priority role wins; the lower-priority `[BLOCKER]` is downgraded to `[WARN]` with a note citing the hierarchy:
+
+`Scope Gate / Security / User Constraints` > `SSOT` > `Architect` > `QA` > `UX`
+

@@ -9,7 +9,7 @@ Apply `core/review-principles.md` and `core/review-contract.md` strictly.
 
 ## Implementation Review Checklist
 
-Raise `[BLOCKER]` on any failure:
+Apply severity according to active review_strictness in core/review-principles.md:
 
 1. **Functional & Edge-Case Correctness:**
    - Inspect changed logic for edge-case bugs, unhandled null/empty/boundary values, error-handling gaps, typos, and regression risks.

@@ -11,7 +11,7 @@ Apply `core/review-principles.md` and `core/review-contract.md` strictly.
 
 ## Implementation Review Checklist
 
-Raise `[BLOCKER]` on any failure:
+Apply severity according to active review_strictness in core/review-principles.md:
 
 1. **Plan Fidelity, Goal & Scope (`ESCALATE_TO_FULL_SDD` if scope breached):**
    - `git diff` implements all Section 7 `[T-NNN]` tasks, achieves the planned Target State, and honors all user constraints.
@@ -26,3 +26,6 @@ Raise `[BLOCKER]` on any failure:
 4. **SSOT & User Docs Alignment (SSOT):**
    - `spec.md`, `plan.md`, and `tasks.md` match implemented behavior in present tense with zero drift and no changelog/patch-note sections.
    - User-facing documentation is synchronized whenever user-visible behavior changed.
+5. **Security Check (Conditional):**
+   - Assess ONLY when the change touches user input, APIs, logging, URLs/redirects, regexes, or dependencies; otherwise skip this item.
+   - Verify: no secret/PII leakage, input validation/sanitization present, no XSS/SQLi/command-injection paths, and no AuthN/AuthZ or trust-boundary changes (boundary changes → `ESCALATE_TO_FULL_SDD` per `core/review-principles.md` §8; local defects → `[BLOCKER]`).

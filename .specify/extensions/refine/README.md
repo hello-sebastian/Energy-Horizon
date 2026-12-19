@@ -1,6 +1,6 @@
 # SpecKit Refine
 
-[![GitHub](https://img.shields.io/badge/GitHub-Speckit-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/hello-sebastian/speckit-refine-extension)&ensp;![Community extension](https://img.shields.io/badge/Community%20extension-Custom-orange?style=for-the-badge)&ensp;![Version](https://img.shields.io/badge/Version-0.3.0--beta-informational?style=for-the-badge)&ensp;[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)&ensp;[![Star this Extension](https://img.shields.io/github/stars/hello-sebastian/speckit-refine-extension?style=for-the-badge&label=%E2%98%85%20Star%20this%20Extension&color=gold)](https://github.com/hello-sebastian/speckit-refine-extension)
+[![GitHub](https://img.shields.io/badge/GitHub-Speckit-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/hello-sebastian/speckit-refine-extension)&ensp;![Community extension](https://img.shields.io/badge/Community%20extension-Custom-orange?style=for-the-badge)&ensp;![Version](https://img.shields.io/badge/Version-0.4.0--beta-informational?style=for-the-badge)&ensp;[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)&ensp;[![Star this Extension](https://img.shields.io/github/stars/hello-sebastian/speckit-refine-extension?style=for-the-badge&label=%E2%98%85%20Star%20this%20Extension&color=gold)](https://github.com/hello-sebastian/speckit-refine-extension)
 
 **The fast lane for small changes in Spec Kit — ship the fix, keep `spec.md` true.**
 
@@ -70,8 +70,8 @@ Same request — *"add 429 retry handling to the payments client"* — three way
 **Install the latest release** (one command, no clone):
 
 ```bash
-specify extension add --from https://github.com/hello-sebastian/speckit-refine-extension/releases/download/v0.3.0-beta/refine-v0.3.0-beta.zip
-specify extension list   # verify: refine (v0.3.0-beta)
+specify extension add --from https://github.com/hello-sebastian/speckit-refine-extension/releases/download/v0.4.0-beta/refine-v0.4.0-beta.zip
+specify extension list   # verify: refine (v0.4.0-beta)
 ```
 
 **Or install from source** — clone outside your project directory so you don't create a nested Git repo, then register the extension:
@@ -82,7 +82,7 @@ git clone https://github.com/hello-sebastian/speckit-refine-extension.git ~/spec
 
 # 2. Inside your Spec Kit project, register the extension
 specify extension add --dev ~/speckit-refine-extension
-specify extension list   # verify: refine (v0.3.0-beta)
+specify extension list   # verify: refine (v0.4.0-beta)
 ```
 
 Then open your agent and run your first refinement:
@@ -123,20 +123,28 @@ git clone https://github.com/hello-sebastian/speckit-refine-extension.git .speci
 ## What lands in your repo
 
 ```text
-.specify/
-├── refine.yml                          # optional defaults — copy from the bundled example
-└── refines/                            # auto-gitignored temp workspaces
-    └── 20261207-api-timeout/
-        ├── baseline.json               # pre-edit git dirty snapshot
-        ├── plan.md                     # impact manifests + ordered [T-NNN] tasks
-        └── reviews/                    # reviewer verdicts (audit trail)
+specs/<feature>/
+├── spec.md · plan.md · tasks.md         # your SSOT — surgical edits only
+└── refines/                             # durable refinement artifacts (default location)
+    └── 20261218-api-timeout/
+        ├── plan.md                      # impact manifests + ordered [T-NNN] tasks
+        └── reviews/                     # reviewer verdicts (audit trail)
             ├── plan-iter-1-plan-unified.md
             └── impl-iter-1-code-unified.md
+
+.specify/
+├── refine.yml                           # optional defaults — copy from the bundled example
+└── refines-tmp/                         # auto-gitignored, disposable run state
+    └── 20261218-api-timeout/
+        ├── baseline.json                # pre-edit git dirty snapshot
+        └── rollback/                    # snapshot for safe undo (never `git checkout`)
 ```
 
-- **Nothing new under `specs/`.** Your feature's `spec.md`, `plan.md`, and `tasks.md` only receive surgical, present-tense edits.
-- **Nothing is touched before approval.** A guard checks `baseline.json` to prove only `.specify/refines/` changed during planning and review.
-- **Zero permanent clutter.** `.specify/refines/` is auto-added to `.gitignore`, and `--artifacts-cleanup` deletes the workspace on completion.
+- **Artifacts next to the feature (default).** Refine workspaces live in `specs/<feature>/refines/<date>-<slug>/`, so the plan and review trail ship with the feature. Prefer zero visible additions? Use `--artifacts-location specify-hidden` to move everything under `.specify/refines/` instead. Your feature's `spec.md`, `plan.md`, and `tasks.md` only ever receive surgical, present-tense edits.
+- **Unique, collision-free names.** Every run gets `<YYYYMMDD>-<slug>`; if the name (or a `-<slug>` suffix) already exists anywhere in the repo, `-2`, `-3`, … are appended automatically.
+- **Nothing is touched before approval.** A guard compares the working tree against `baseline.json` and proves only the refine workspace and `.specify/refines-tmp/` changed during planning and review.
+- **Safe to interrupt, safe to undo.** Before the first code edit, a byte-level snapshot of the touched files is stored in `.specify/refines-tmp/`; `rollback` restores your pre-existing state — including uncommitted changes — and never runs `git checkout`.
+- **Zero permanent clutter.** `.specify/refines-tmp/` is auto-added to `.gitignore` and deleted at the end of the run. The durable workspace under `specs/<feature>/refines/` is kept by default; `--artifacts-cleanup` removes it (hidden location only — the visible `specs/` workspace is never auto-deleted).
 
 ## When to use Refine — and when not to
 
@@ -154,13 +162,18 @@ git clone https://github.com/hello-sebastian/speckit-refine-extension.git .speci
 
 ### Commands
 
-All three share one orchestration engine (`core/engine.md`) and stage-specific reviewers (`plan-*` before coding, `code-*` after).
+All refinement commands share one orchestration engine (`core/engine.md`) and stage-specific reviewers (`plan-*` before coding, `code-*` after).
 
 | Command | Plan review | Code review | Best for |
 | --- | --- | --- | --- |
+| `/speckit-refine` | per `defaults.profile` from `refine.yml` (default: `standard`) | per profile | The entry point when you set a project/user default profile |
 | `/speckit-refine-standard` | 1 × `plan-unified` (≤ 2 iters) | 1 × `code-unified` (≤ 2 iters) | Everyday fixes — the default |
 | `/speckit-refine-quick` | skipped | 1 × `code-unified` (≤ 1 iter) | Copy tweaks, styling, trivial edge cases |
 | `/speckit-refine-careful` | `plan-architect` + `plan-qa` + `plan-ssot` (≤ 4 iters) | `code-architect` + `code-qa` + `code-ssot` (≤ 4 iters) | Sensitive flows, complex validation, high-assurance polish |
+| `/speckit-refine-config` | — | — | Inspect and change `refine.yml` right from chat (interactive or `set key=value`) |
+| `/speckit-refine-resume` | — | — | Resume an interrupted refinement from its `plan.md` state |
+
+> **Naming note:** Spec Kit clients map dots to hyphens in slash-command names (`speckit.refine.standard` → `/speckit-refine-standard`), so `speckit.refine` appears as `/speckit-refine`. The generic command is registered under the canonical name `speckit.refine.default` with `speckit.refine` as its alias — the Spec Kit CLI requires three-segment command names and would otherwise auto-correct a bare `speckit.refine` to `speckit.refine.refine`.
 
 ### Examples
 
@@ -181,9 +194,15 @@ All three share one orchestration engine (`core/engine.md`) and stage-specific r
 <details>
 <summary><strong>All inline flags</strong></summary>
 
+Every flag requires the `--` prefix. Bare words in the command (e.g. `quick`, `serial`, `profile=guest`) are **never** treated as flags — they are part of your task description and preserved verbatim.
+
 | Flag | What it does |
 | --- | --- |
-| `quick` / `standard` / `careful` / `--profile:<name>` | Switch active profile |
+| `--quick` / `--standard` / `--careful` / `--profile <name>` | Switch active profile (also `--profile:<name>`, `--profile=<name>`) |
+| `--slug <name>` | Override the auto-generated workspace slug (kebab-case, repo-unique) |
+| `--strictness <level>` | Review severity calibration: `pragmatic` \| `balanced` \| `strict` |
+| `--ux-review <mode>` | Conditional UX reviewer: `auto` \| `always` \| `never` |
+| `--artifacts-location <loc>` | Where durable artifacts land: `specs-feature` \| `specify-hidden` |
 | `--only-plan` | Stop after drafting, reviewing, and summarizing the plan (zero code edits) |
 | `--auto-approve` | Skip the manual approval gate when `IN_SCOPE` and plan review passes |
 | `--no-reviews` | Disable both plan and implementation review loops |
@@ -215,23 +234,21 @@ cp .specify/extensions/refine/templates/refine.yml.example .specify/refine.yml
 
 ```yaml
 defaults:
-  profile: standard               # quick | standard | careful
+  # profile: standard             # only meaningful for the generic /speckit-refine entry;
+                                  # quick/standard/careful commands always win over this
   auto_approve: false             # skip the human gate when plan review passes
   reviews: both                   # both | none | plan-only | implementation-only
   max_review: 2                   # fallback iteration cap for both review stages
   subagents: serial               # serial is safer for local LLMs
-  artifacts_retention: keep       # keep (gitignored) | cleanup
-
-profiles:                         # per-profile overrides, e.g.:
-  quick:
-    reviews: implementation-only
-    max_plan_review: 0
-    max_implementation_review: 1
+  artifacts_retention: keep       # keep | cleanup
+  artifacts_location: specs-feature  # specs-feature | specify-hidden
+  review_strictness: balanced     # pragmatic | balanced | strict
+  ux_review: auto                 # auto | always | never
 ```
 
-Full config reference (including `only_plan`, `max_plan_review`, and `max_implementation_review`): [`templates/refine.yml.example`](templates/refine.yml.example).
+Full config reference (including `only_plan`, `ux_paths`, `max_plan_review`, and `max_implementation_review`): [`templates/refine.yml.example`](templates/refine.yml.example). You can also inspect and edit the effective config from chat: `/speckit-refine-config`.
 
-Every non-flag word in the command — including constraints and exclusions — is preserved verbatim and treated as a high-priority requirement.
+Every word in the command that is not a `--flag` — including constraints and exclusions — is preserved verbatim and treated as a high-priority requirement.
 
 **Lifecycle hooks:** Four optional hooks — `before_refine_plan`, `after_refine_plan`, `before_refine_implement`, `after_refine_implement` — can be wired per project in `.specify/extensions.yml` (e.g., auto-commit before implementation).
 
@@ -247,29 +264,33 @@ Every non-flag word in the command — including constraints and exclusions — 
     |
 [State 1] Read-Only Discovery & Scope Gate --(OUT_OF_SCOPE)--> Escalate to /speckit-specify
     | (IN_SCOPE)
-[State 2] Hook: before_refine_plan + workspace.py init (git baseline + gitignore)
+[State 2] Hook: before_refine_plan + workspace.py init (git baseline, unique slug, gitignore)
     |
 [State 3] Draft 7-Section Plan (Impact Manifest + Section 7 Phased Ordered Tasks [T-NNN])
-    |     + guardrails.py check-plan-only
+    |     + guardrails.py check-plan-only (plan-stage test execution is forbidden)
     v
-[State 4] Plan Review Loop (plan-unified OR plan-architect / plan-qa / plan-ssot)
+[State 4] Plan Review Loop (plan-unified OR plan-architect / plan-qa / plan-ssot [+ plan-ux when triggered])
+    |     |-- calibrated by --strictness; iter 2+ reviews delta against the previous round
     |     |-- ESCALATE_TO_FULL_SDD --> STOP & Escalate
     |     |-- Stagnation / Max Iter --> Human Decision Gate
     |     +-- APPROVED + Hook: after_refine_plan
     v
 [State 5] Plan Gate (--only-plan | --auto-approve | Wait for User Approval)
+    |     presents [plan.md](<PLAN_PATH>) link + deterministic review summary
     v
-[State 6] Hook: before_refine_implement
+[State 6] Hook: before_refine_implement + workspace.py snapshot (byte-level, never `git checkout`)
     |     Execute Section 7 Phased Tasks [T-001..T-NNN] ([CODE], [TEST], [SPEC], [DOC])
     |     + workspace.py verify-checked (checkboxes, SKIPPED reasons, unique [T-NNN] IDs)
-    |     + guardrails.py check-ssot
+    |     + guardrails.py check-ssot (only lines added since HEAD)
     v
-[State 7] Implementation Review Loop (code-unified OR code-architect / code-qa / code-ssot)
+[State 7] Implementation Review Loop (code-unified OR code-architect / code-qa / code-ssot [+ code-ux when triggered])
     |     |-- ESCALATE_TO_FULL_SDD --> STOP & Escalate
     |     |-- Stagnation / Max Iter --> Human Decision Gate
+    |     |-- escalation/abort offers workspace.py rollback (restores pre-existing bytes)
     |     +-- APPROVED
     v
-[State 8] Finalize status, Hook: after_refine_implement, retention (keep | cleanup)
+[State 8] Finalize, Hook: after_refine_implement, review summary,
+          retention: specs/ workspace kept by default (cleanup only hides .specify)
 ```
 
 </details>
@@ -278,16 +299,17 @@ Every non-flag word in the command — including constraints and exclusions — 
 <summary><strong>Deterministic guardrails (4 Python stdlib scripts)</strong></summary>
 
 1. **Pre-flight flag validation** (`scripts/resolve_config.py`) — rejects conflicting flags and invalid numbers before execution starts, while preserving your custom wording.
-2. **Plan-artifact-only isolation** (`scripts/guardrails.py check-plan-only`) — compares against `baseline.json`; anything outside `.specify/refines/` touched before approval is a hard failure.
+2. **Plan-artifact-only isolation** (`scripts/guardrails.py check-plan-only`) — compares against `baseline.json`; anything outside the refine workspace and `.specify/refines-tmp/` touched before approval is a hard failure.
 3. **Task & checklist integrity** (`scripts/workspace.py verify-checked`) — fails on unchecked tasks, missing `SKIPPED: <reason>`, duplicate `[T-NNN]` IDs, or an empty checklist.
-4. **SSOT purity & stagnation detection** (`scripts/guardrails.py check-ssot`, `scripts/workspace.py check-stagnation`) — blocks changelog/patch-note sections in SSOT docs, and halts review loops when the same `[BLOCKER]` repeats across two consecutive iterations (then asks you what to do).
+4. **SSOT purity & stagnation detection** (`scripts/guardrails.py check-ssot`, `scripts/workspace.py check-stagnation`) — scans only lines added since `HEAD` for changelog/patch-note phrasing in SSOT docs, and halts review loops when the same `[BLOCKER]` repeats across two consecutive iterations (then asks you what to do).
+5. **Safe interruption & rollback** (`scripts/workspace.py snapshot` / `rollback`) — byte-level snapshot of the files about to be edited, restored on demand without `git checkout`, so uncommitted work always survives.
 
 </details>
 
 <details>
-<summary><strong>7-section plan structure & 8 stage-specific reviewer roles</strong></summary>
+<summary><strong>7-section plan structure & 10 stage-specific reviewer roles</strong></summary>
 
-Each temp plan in `.specify/refines/<date>-<slug>/plan.md` separates **impact visibility** from **execution tracking**:
+Each refine plan in `specs/<feature>/refines/<date>-<slug>/plan.md` (or `.specify/refines/…` with `--artifacts-location specify-hidden`) separates **impact visibility** from **execution tracking**:
 
 1. **Scope Check & User Constraints** — `IN_SCOPE` verdict + your explicit constraints/exclusions
 2. **Diagnosis, Target State, Context & Research** — verified root cause, testable target state, exact touch-points, repo patterns to reuse
@@ -297,11 +319,13 @@ Each temp plan in `.specify/refines/<date>-<slug>/plan.md` separates **impact vi
 6. **User Documentation Impact Manifest** — affected `README.md`/`docs/`, or `Unaffected: <reason>`
 7. **Ordered Execution Tasks** — the single source of truth for checkboxes: phased with checkpoints, unique `[T-NNN]` IDs, optional `[P]` parallel markers, `[CODE]`/`[TEST]`/`[SPEC]`/`[DOC]` tags
 
-**Two stages, eight roles:**
+**Two stages, ten roles:**
 - **`plan-*` roles** (`roles/plan-*.md`) audit before any code exists: root-cause rigor, unambiguous target state, atomic single-purpose tasks (no "task bags"), dependency phases, executable test strategy, SSOT readiness.
 - **`code-*` roles** (`roles/code-*.md`) audit after implementation: 1:1 `[T-NNN]` task fidelity, design and DRY checks, defect scanning (typo to structural), raw test proof in the Execution Log, and zero code-to-spec drift.
 - `quick` and `standard` run the `unified` rubric; `careful` runs all three specialists per stage. All roles share one rulebook: `core/review-principles.md` + `core/review-contract.md`.
-
+- **Security competence (conditional):** the architect/unified reviewers also check obvious security boundaries (input validation, secrets, injection surfaces) whenever the change touches auth, parsing, I/O, or external data.
+- **UX reviewer (conditional):** `plan-ux` / `code-ux` join a stage automatically when the change touches your `ux_paths` (or UI/copy/error-message concerns in the task) with `--ux-review auto`, or on every run with `--ux-review always`.
+- **Severity is calibrated** by `review_strictness` (`pragmatic` | `balanced` | `strict`), and reviewers only block on real defects — style nits are `[WARN]`s.
 </details>
 
 ## Contributing & Development
@@ -323,4 +347,4 @@ If Refine ever saves you from a spec-drift firefight, star the repo ⭐.
 
 ## License
 
-MIT © Sebastian Sikora. Built for [Spec Kit](https://github.com/github/spec-kit) — current release: [v0.3.0-beta](CHANGELOG.md).
+MIT © Sebastian Sikora. Built for [Spec Kit](https://github.com/github/spec-kit) — current release: [v0.4.0-beta](CHANGELOG.md).

@@ -9,7 +9,7 @@ Apply `core/review-principles.md` and `core/review-contract.md` strictly.
 
 ## Implementation Review Checklist
 
-Raise `[BLOCKER]` on any failure:
+Apply severity according to active review_strictness in core/review-principles.md:
 
 1. **Goal Achievement, Task Fidelity & Scope Discipline (`ESCALATE_TO_FULL_SDD` if scope breached):**
    - Verify the diff fulfills every `[CODE]` task in Section 7 and genuinely achieves the planned Target State.
@@ -25,3 +25,6 @@ Raise `[BLOCKER]` on any failure:
 5. **Optimization & Cleanliness:**
    - No avoidable performance regressions (e.g., redundant loops/renders/queries, unnecessary allocations, O(n²) scans where O(n) is trivial).
    - No dead code, debug logs, commented-out code, or formatting/linting violations relative to surrounding code.
+6. **Security Check (Conditional):**
+   - Assess ONLY when the change touches user input, APIs, logging, URLs/redirects, regexes, or dependencies; otherwise skip this item.
+   - Verify: no secret/PII leakage, input validation/sanitization present, no XSS/SQLi/command-injection paths, and no AuthN/AuthZ or trust-boundary changes (boundary changes → `ESCALATE_TO_FULL_SDD` per `core/review-principles.md` §8; local defects → `[BLOCKER]`).

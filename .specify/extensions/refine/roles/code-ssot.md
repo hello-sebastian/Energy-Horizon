@@ -9,7 +9,7 @@ Apply `core/review-principles.md` and `core/review-contract.md` strictly.
 
 ## Implementation Review Checklist
 
-Raise `[BLOCKER]` on any failure:
+Apply severity according to active review_strictness in core/review-principles.md:
 
 1. **Present-Tense SSOT Purity:**
    - Inspect diffs in `<FEATURE_DIR>/spec.md`, `plan.md`, and `tasks.md`.

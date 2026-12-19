@@ -1,0 +1,21 @@
+Gate baseline evidence for the issue #87 assessment (delta-line-glitch).
+
+Captured by the assessment author on 2026-12-12 (UTC), after the env-gated repro
+was added under .specify/bugs/delta-line-glitch/ (opt-in via EH_REPRO_87=1).
+
+Command: TZ=UTC npx vitest run --reporter=dot
+Result (verbatim tail):
+
+ Test Files  78 passed | 1 skipped (79)
+      Tests  956 passed | 1 skipped (957)
+   Start at  17:53:49
+   Duration  7.02s (transform 3.78s, setup 0ms, collect 38.70s, tests 12.76s, environment 11ms, prepare 7.73s)
+
+Interpretation: the default `npm test` gate collects the repro file and skips its
+single test (describe.runIf(EH_REPRO_87 === "1")), so the gate stays at its
+pre-assessment baseline of 956 passing tests; the repro is not part of the gate.
+
+Tree anchor (appended 2026-12-12 after review, so this artifact self-documents its provenance):
+- git rev-parse HEAD: 0f43988ec652552f20742148a6c56e4d2956aa02
+- Tree state: HEAD 0f43988 + untracked .specify/bugs/delta-line-glitch/ (the bug dir is not
+  committed; the gate run above collected it as 1 skipped test file).

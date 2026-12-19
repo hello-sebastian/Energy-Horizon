@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: "refine"
   name: "SpecKit Refine"
-  version: "0.3.0-beta"
+  version: "0.4.0-beta"
   description: >
     Disciplined post-implementation workflow for leaf-level refinements with
     scope guardrails, isolated plan artifacts (impact manifest + phased ordered tasks),
@@ -19,6 +19,15 @@ requires:
 
 provides:
   commands:
+    # Canonical name carries a third segment because the SpecKit CLI requires
+    # 'speckit.{extension}.{command}'; a literal 2-segment 'speckit.refine'
+    # would be auto-corrected to 'speckit.refine.refine'. The free-form alias
+    # below restores the short '/speckit.refine' invocation safely.
+    - name: "speckit.refine.default"
+      file: "commands/speckit.refine.md"
+      aliases:
+        - "speckit.refine"
+      description: "Generic refinement entry point (respects defaults.profile from refine.yml)."
     - name: "speckit.refine.quick"
       file: "commands/speckit.refine.quick.md"
       description: "Fast refinement workflow (skips plan review, 1 unified code review)."
@@ -28,6 +37,12 @@ provides:
     - name: "speckit.refine.careful"
       file: "commands/speckit.refine.careful.md"
       description: "High-rigor refinement workflow with stage-specific Architect, QA, and SSOT reviewers."
+    - name: "speckit.refine.config"
+      file: "commands/speckit.refine.config.md"
+      description: "Inspect and change refine.yml configuration from chat (interactive or one-liner)."
+    - name: "speckit.refine.resume"
+      file: "commands/speckit.refine.resume.md"
+      description: "Resume an interrupted refinement from its plan.md state."
 
   # No provides.config on purpose: the CLI deploys those to
   # .specify/extensions/refine/<name>-config.yml, but resolve_config.py reads

@@ -6,7 +6,9 @@
 #   4. Inline flags passed in $ARGUMENTS
 
 defaults:
-  profile: standard               # quick | standard | careful
+  # profile: standard             # quick | standard | careful. Applies ONLY to the generic
+                                  # /speckit.refine alias; the /speckit-refine-quick, -standard and
+                                  # -careful commands always keep their own profile (--profile-explicit).
   only_plan: false                # true = stop after plan approval/summary
   auto_approve: false             # true = skip human approval gate if IN_SCOPE and plan APPROVED
   reviews: both                   # both | none | plan-only | implementation-only
@@ -15,19 +17,35 @@ defaults:
   max_implementation_review: null # integer >= 0 overrides max_review for implementation review
   subagents: serial               # serial | parallel (serial is safer for local LLMs)
   artifacts_retention: keep       # keep (ignored in git) | cleanup (delete workspace on finish)
+  artifacts_location: specs-feature # specs-feature (reports under specs/<feature>/refines/) | specify-hidden (.specify/refines/)
+  review_strictness: balanced     # pragmatic | balanced | strict — severity bar for [BLOCKER]s (core/review-principles.md)
+  ux_review: auto                 # auto (conditional UX reviewer only for UI work) | always | never
+  ux_paths:                       # glob patterns whose files trigger the conditional UX reviewer
+    - "*.tsx"
+    - "*.jsx"
+    - "*.vue"
+    - "*.svelte"
+    - "*.html"
+    - "*.css"
+    - "*.scss"
+    - "locales/**"
+    - "i18n/**"
 
 profiles:
   quick:
     reviews: implementation-only
     max_plan_review: 0
     max_implementation_review: 1
+    review_strictness: pragmatic
 
   standard:
     reviews: both
     max_plan_review: 2
     max_implementation_review: 2
+    review_strictness: balanced
 
   careful:
     reviews: both
     max_plan_review: 4
     max_implementation_review: 4
+    review_strictness: strict

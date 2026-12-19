@@ -10,7 +10,7 @@ Apply `core/review-principles.md` and `core/review-contract.md` strictly.
 
 ## Plan Review Checklist
 
-Raise `[BLOCKER]` on any failure:
+Apply severity according to active review_strictness in core/review-principles.md:
 
 1. **Leaf-Level Scope & User Constraints (`ESCALATE_TO_FULL_SDD` if scope breached):**
    - Confirm the change is strictly leaf-level (no core architecture, public API, DB schema, auth/security, or backward-compatibility changes).
@@ -27,3 +27,6 @@ Raise `[BLOCKER]` on any failure:
    - `[P]` parallel markers are used only on genuinely independent tasks.
 5. **Completeness & Impact-to-Task Consistency:**
    - Every file or component listed in Section 3 (`Code Impact Manifest`) is accounted for by specific `[CODE]` tasks in Section 7, and all affected callers/dependents are covered.
+6. **Security Check (Conditional):**
+   - Assess ONLY when the change touches user input, APIs, logging, URLs/redirects, regexes, or dependencies; otherwise skip this item.
+   - Verify: no secret/PII leakage, input validation/sanitization present, no XSS/SQLi/command-injection paths, and no AuthN/AuthZ or trust-boundary changes (boundary changes → `ESCALATE_TO_FULL_SDD` per `core/review-principles.md` §8; local defects → `[BLOCKER]`).
